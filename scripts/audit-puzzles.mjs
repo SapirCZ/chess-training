@@ -7,7 +7,7 @@ const rabbit=fs.readFileSync(new URL('../assets/rabbit.js',import.meta.url),'utf
 export const puzzles=JSON.parse(lab.match(/const PUZZLES=(\[.*?\]);/s)[1]);
 export const rabbits=JSON.parse(rabbit.match(/puzzles=(\[.*?\]);/s)[1]);
 const core=lab.slice(lab.indexOf('const Chess='),lab.indexOf('const PUZZLES='));
-const Chess=vm.runInNewContext(core+';Chess',{});
+export const Chess=vm.runInNewContext(core+';Chess',{});
 assert.equal(puzzles.length,83);assert.equal(rabbits.length,14);
 for(const p of [...puzzles,...rabbits]){
   let state=Chess.parse(p.fen);

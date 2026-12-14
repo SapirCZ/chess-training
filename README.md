@@ -8,6 +8,14 @@ Two Hebrew, right-to-left chess trainers, published as a static HTTPS website:
 
 Tap a piece and then its destination. Chess Lab also supports mouse dragging on desktop. No account, backend, analytics, remote fonts, CDN or runtime package downloads are required. Progress stays on the device; it is never uploaded.
 
+## למה זה מט? — Hebrew explanations
+
+In Chess Lab, solve a puzzle or press **פתרון**, then select **למה זה מט?** to view the final board and its explanation below the board. The explanation also appears automatically after solving. It names the checking piece and its line of attack, lists every on-board escape square and the piece controlling or occupying it, and explains why captures or blocks fail. Moving backward/forward in the solution updates the explanation for the board currently displayed, distinguishing ordinary check, mate and stalemate. **איך מזהים מט?** gives a short spoiler-free guide before solving.
+
+The explanation is computed from the actual board and legal replies, including alternative accepted mate lines, instead of using the same generic sentence for every puzzle. Captures are simulated before square safety is assessed, so revealed rook/bishop attacks and protected checking pieces are explained correctly. Pinned pieces still protect squares against the opposing king, and en passant defenses are handled. The definitions follow [FIDE Laws of Chess, articles 3.1.3, 5.1.1 and 5.2.1](https://handbook.fide.com/chapter/E012023). The original 83 puzzle objects, IDs and saved progress format are unchanged. Explanations work offline with the installed site.
+
+`npm run test:teaching` checks ten rule and corpus cases; the publication workflow runs these tests in addition to the browser suite.
+
 ## iPhone / iPad home screen
 
 1. Open the website in **Safari** using one of the HTTPS links above.
@@ -37,6 +45,7 @@ Use Node.js 22 or newer and Python is not required:
 npm ci
 npx playwright install chromium webkit
 npm run audit:puzzles
+npm run test:teaching
 npm run build
 npm test
 ```

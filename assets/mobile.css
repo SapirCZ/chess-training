@@ -42,3 +42,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .lab-game .task{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+.mate-guide{font-size:14px;line-height:1.7;margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+.mate-guide summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:32px}
+.mate-guide p{margin:8px 0}.mate-guide ol{padding-inline-start:22px;margin:8px 0}
+.mate-explanation{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.mate-explanation[hidden]{display:none}
+.mate-explanation h3{font-size:20px;color:var(--accent)}
+.mate-explanation h4{font-size:16px;margin:18px 0 6px}
+.mate-explanation p{margin:8px 0}
+.mate-explanation table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.mate-explanation th,.mate-explanation td{padding:9px 6px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+.mate-explanation th:first-child,.mate-explanation td:first-child{width:72px;text-align:center;font-weight:700;white-space:nowrap}
+.mate-explanation tr[data-allowed="true"]{background:#8fd4ae16}
+.mate-explanation ul{padding-inline-start:20px;margin:8px 0}
+.mate-explanation li{margin:7px 0}
+.mate-explanation bdi{font-family:ui-monospace,monospace;white-space:nowrap}
+.mate-verdict{border-inline-start:3px solid var(--accent);padding-inline-start:12px;font-weight:700}
+.lab-game .board-area.has-explanation{position:static}

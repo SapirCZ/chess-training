@@ -79,7 +79,7 @@ test('PWA manifests, icons, offline direct navigation and saved moves',async({br
   for(const m of report){expect(m.display).toBe('standalone');expect(m.dir).toBe('rtl');expect(m.icons).toEqual([200,200])}
   if(proxy)proxy.block();else await context.setOffline(true);
   await page.goto('ruti-rabbit-chess.html?offline-test');await expect(page.locator('.sq')).toHaveCount(64);await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await page.reload();await expect(page.locator('#score')).toContainText('1');
-  await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
+  await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
   await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
   if(proxy)expect(proxy.blockedRequests).toBeGreaterThan(0);
   expect(errors).toEqual([]);
@@ -89,9 +89,31 @@ test('PWA manifests, icons, offline direct navigation and saved moves',async({br
 test('all 83 lab puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{
   test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(300000);
   await page.goto('chess-lab.html');
-  for(const p of puzzles){await jump(page,'lab',p.id,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון')}
+  for(const p of puzzles){await jump(page,'lab',p.id,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');if(p.mate)await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
   await expect(page.locator('#solvedCount')).toHaveText('83');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('83');
   await page.goto('ruti-rabbit-chess.html');
   for(let i=0;i<rabbits.length;i++){if(i)await press(page.locator('#close'),info);await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
   await expect(page.locator('#score')).toContainText('14');await page.reload();await expect(page.locator('#score')).toContainText('14');
+});
+
+test('lab explains mate, escape squares, final position and the difference from check',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('chess-lab.html');await expect(page.locator('#positionExplanation')).toBeHidden();
+  await press(page.locator('#mateGuide summary'),info);await expect(page.locator('#mateGuide')).toContainText('זה פט');
+  await press(page.locator('#mateGuide summary'),info);
+  await move(page,'f5h5','lab',info);
+  const explanation=page.locator('#positionExplanation');
+  await expect(explanation).toHaveAttribute('data-status','checkmate');
+  await expect(explanation).toContainText('הצריח הלבן ב־h5');await expect(explanation).toContainText('המלך השחור ב־h1');
+  await expect(explanation.locator('tbody tr')).toHaveCount(3);
+  await expect(explanation.locator('tbody tr').filter({hasText:'g1'})).toContainText('המלך הלבן ב־f1');
+  await expect(explanation).toContainText('לכן זה מט');await layout(page);
+  if(process.env.SAVE_TEACHING_PREVIEW&&info.project.name==='webkit-iphone-portrait')await page.locator('.board-area').screenshot({path:'generated/mate-update/preview.png'});
+  await press(page.locator('#restart'),info);await expect(explanation).toBeHidden();
+  await press(page.locator('#reveal'),info);await expect(explanation).toHaveAttribute('data-status','playing');
+  await press(page.locator('#revEnd'),info);await expect(explanation).toHaveAttribute('data-status','checkmate');
+  await press(page.locator('#revPrev'),info);await expect(explanation).toHaveAttribute('data-status','playing');
+  await jump(page,'lab',16,info);await expect(explanation).toBeHidden();
+  await press(page.locator('#reveal'),info);await press(page.locator('#revEnd'),info);
+  await expect(explanation).not.toHaveAttribute('data-status','checkmate');await layout(page);
 });

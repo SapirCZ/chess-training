@@ -7,6 +7,7 @@
     "build": "node scripts/build.mjs",
     "test": "playwright test",
     "test:live": "PLAYWRIGHT_BASE_URL=https://sapircz.github.io/chess-training/ playwright test",
+    "test:teaching": "node --test tests-unit/chess-teaching.test.mjs",
     "audit:puzzles": "node scripts/audit-puzzles.mjs",
     "clean": "node scripts/cleanup.mjs --dry-run"
   },
