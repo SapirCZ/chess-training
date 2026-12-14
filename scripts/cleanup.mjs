@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const apply=process.argv.includes('--apply');
-const allowlist=['generated/site','generated/test-results/artifacts'];
+const allowlist=['generated/site','generated/site-previous','generated/test-results/artifacts'];
 const stop=message=>{throw new Error('Cleanup refused: '+message)};
 for(const p of ['assets/lab.js','assets/rabbit.js','assets/original-artwork.json','package-lock.json','scripts/build.mjs','sw.js'])if(!fs.existsSync(path.join(root,p)))stop('retained input missing: '+p);
 const lock=path.join(root,'generated/test-job.json');

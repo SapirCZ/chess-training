@@ -98,7 +98,7 @@ test('all 83 lab puzzles and all 14 rabbit puzzles solve through board controls'
 
 test('lab explains mate, escape squares, final position and the difference from check',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('chess-lab.html');await expect(page.locator('#positionExplanation')).toBeHidden();
+  await page.goto('chess-lab.html');await expect(page.locator('script[src*="/lab."]')).toHaveAttribute('src',/assets\/lab\.[a-f0-9]{12}\.js$/);await expect(page.locator('#positionExplanation')).toBeHidden();
   await press(page.locator('#mateGuide summary'),info);await expect(page.locator('#mateGuide')).toContainText('זה פט');
   await press(page.locator('#mateGuide summary'),info);
   await move(page,'f5h5','lab',info);
