@@ -3,9 +3,6 @@
 .rabbit-modes{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 12px}
 .rabbit-modes button{min-height:44px}
 .rabbit-modes [aria-pressed="true"]{background:#7953a3;color:#fff;border-color:#7953a3}
-/* Keep the original transparent artwork; a solid medallion separates it from both board colours. */
-.rabbit-game .sq.occupied::before{content:"";position:absolute;inset:5% 3%;border-radius:40%;background:#fffdf4;border:2px solid #b89251;box-shadow:0 1px 2px #39234899}
-.rabbit-game .sq.black-piece::before{background:#d7cdeb;border-color:#503267}
 .rabbit-game .sq img{position:relative;z-index:1;width:94%;height:94%;filter:drop-shadow(0 0 1px #2c163d) drop-shadow(0 1px 1px #2c163d)}
 .rabbit-game .sq.destination::after{content:"";position:absolute;z-index:2;inset:32%;border:3px solid #205f3f;background:#9fefb9cc;border-radius:50%;pointer-events:none}
 .rabbit-game .sq.last-move{box-shadow:inset 0 0 0 2px #bd8614}
@@ -30,3 +27,15 @@
 .rabbit-game .panel.reviewing #progress{order:-2}
 .rabbit-game .panel.reviewing #party{order:-1}
 .rabbit-game .panel.reviewing #task,.rabbit-game .panel.reviewing #feedback{display:none}
+
+/* Sculpted board and rabbits. Accessible square buttons follow the projected floor. */
+.rabbit-game .board.scene-ready{background:none;isolation:isolate}
+.rabbit-game .rabbit-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rabbit-game .scene-ready .squares{inset:0;display:block;z-index:1}
+.rabbit-game .scene-ready .sq{position:absolute;background:transparent!important;box-shadow:none!important;outline:none;padding:0}
+.rabbit-game .scene-ready .sq img{opacity:0}
+.rabbit-game .scene-ready .sq::before,.rabbit-game .scene-ready .sq::after{content:none}
+.rabbit-game .scene-ready .sq:focus-visible{background:#ffdd6666!important}
+.rabbit-game .rabbit-hopper{position:absolute;z-index:6;pointer-events:none;object-fit:contain;filter:drop-shadow(0 0 2px #392348) drop-shadow(0 2px 2px #fff)}
+.rabbit-game main .board{max-width:700px}
+@media(orientation:landscape) and (max-height:600px){.rabbit-game main .board{width:min(100%,calc(100vh - 145px))}}

@@ -9,24 +9,42 @@ const saved=stored('rabbitChess',{});
 let done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(id=>Number.isInteger(id)&&puzzles.some(p=>p.id===id)));
 const savedIndex=puzzles.findIndex(p=>p.id===(saved.version===2?saved.current:saved.idx));
 let idx=Math.max(0,savedIndex),state,selected=null,step=0,hints=0,busy=false,completed=false,token=0,lastMove=null,playedMoves=[];
-let mode='puzzles',gameMoves=[],gameKeys=[],gameState,gameEnded='',promotion=[];
+let mode='puzzles',gameMoves=[],gameKeys=[],gameState,gameEnded='',promotion=[],view=null,animating=false,animation=0,flatMotions=[];
+const board=document.querySelector('.board'),sceneReady=()=>board.classList.contains('scene-ready');
 function save(){try{localStorage.setItem('rabbitChess',JSON.stringify({version:2,current:puzzles[idx].id,idx:puzzles[idx].id,done:[...done],completed,played:playedMoves}))}catch{}}
 function saveGame(){try{localStorage.setItem('rabbitFullGame',JSON.stringify({version:1,moves:gameMoves,ended:gameEnded}))}catch{}}
 function setVisible(el,visible){el.hidden=!visible}
-function draw(){
+function draw(m=null,previous=null){
+  const ticket=++animation;animating=false;for(const a of flatMotions)a.cancel();flatMotions=[];
   const s=mode==='game'?gameState:state,legal=mode==='game'&&selected!==null?C.legal(s).filter(m=>m.i===selected):[];
   $('grid').textContent='';
   for(let i=0;i<64;i++){
     const square=C.sq(i),el=document.createElement('button'),p=s.b[i];
     el.type='button';el.className='sq'+(selected===i?' selected':'');el.dataset.s=square;
-    el.setAttribute('aria-label',square+(p?` · ${pieceNames[C.type(p)]} ${C.color(p)==='w'?'לבן':'שחור'}`:''));
+    el.setAttribute('aria-label',square+(p?` · ${pieceNames[C.type(p)]} ${C.type(p)==='q'?(C.color(p)==='w'?'לבנה':'שחורה'):(C.color(p)==='w'?'לבן':'שחור')}`:''));
     if(p){el.classList.add('occupied',C.color(p)==='w'?'white-piece':'black-piece');const image=document.createElement('img');image.src=sprites[C.color(p)+C.type(p)];image.alt=C.color(p)+C.type(p);image.draggable=false;el.append(image)}
     if(legal.some(m=>m.j===i))el.classList.add('destination');
     if(lastMove&&(lastMove.i===i||lastMove.j===i))el.classList.add('last-move');
     if(p&&C.type(p)==='k'&&C.color(p)===s.t&&C.check(s))el.classList.add('in-check');
-    el.onclick=()=>tap(i);$('grid').append(el);
+    el.onclick=event=>tap(event.detail&&sceneReady()?(view.pick(event.clientX,event.clientY)??i):i);$('grid').append(el);
   }
   if(mode==='puzzles'&&completed){const last=playedMoves[playedMoves.length-1];if(last)$('grid').querySelector(`[data-s="${last.slice(2,4)}"]`).classList.add('correct')}
+  if(!m){if(sceneReady())view.sync(s);return Promise.resolve(true)}
+  animating=true;const finished=sceneReady()?view.move(s,previous,m):flatHop(previous,m);
+  return finished.then(ok=>{if(ticket===animation)animating=false;return ok});
+}
+function flatHop(previous,m){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve(true);
+  const paths=[{from:m.i,to:m.j}];if(m.castle)paths.push({from:m.j>m.i?m.i+3:m.i-4,to:m.j>m.i?m.i+1:m.i-1});
+  const rect=board.getBoundingClientRect(),promises=[];board.dataset.moving='true';
+  for(const path of paths){
+    const from=$('grid').querySelector(`[data-s="${C.sq(path.from)}"]`).getBoundingClientRect(),dest=$('grid').querySelector(`[data-s="${C.sq(path.to)}"]`),to=dest.getBoundingClientRect(),image=dest.querySelector('img'),p=previous.b[path.from];
+    const clone=document.createElement('img');clone.className='rabbit-hopper';clone.src=sprites[C.color(p)+C.type(p)];Object.assign(clone.style,{left:(from.left-rect.left)+'px',top:(from.top-rect.top)+'px',width:from.width+'px',height:from.height+'px'});board.append(clone);if(image)image.style.opacity='0';
+    const dx=to.left-from.left,dy=to.top-from.top,hops=Math.min(3,Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,from.width)/2))),frames=[];
+    for(let k=0;k<=hops*12;k++){const t=k/(hops*12),lift=k===hops*12?0:Math.sin((t*hops%1)*Math.PI)*from.height*.65;frames.push({transform:`translate(${dx*t}px,${dy*t-lift}px)`})}
+    const motion=clone.animate(frames,{duration:360+hops*100,easing:'linear'});flatMotions.push(motion);promises.push(motion.finished.then(()=>true,()=>false).finally(()=>{clone.remove();if(image)image.style.opacity=''}));
+  }
+  return Promise.all(promises).then(done=>{board.dataset.moving='false';return done.every(Boolean)});
 }
 function load(i,restore=false){
   token++;idx=Math.max(0,Math.min(puzzles.length-1,Number.isFinite(i)?Math.trunc(i):0));
@@ -56,31 +74,36 @@ function showSuccess(celebrate=true){
   }
 }
 function tap(i){
-  if(busy||promotion.length)return;const s=mode==='game'?gameState:state;
+  if(busy||animating||promotion.length)return;const s=mode==='game'?gameState:state;
   if(C.color(s.b[i])==='w'){selected=i;draw();return}
   if(selected===null)return;const from=selected,u=C.sq(from)+C.sq(i);
   if(mode==='game'){
     const candidates=C.legal(s).filter(m=>m.i===from&&m.j===i);
     if(!candidates.length){$('gameStatus').textContent='הכלי לא יכול להגיע לשם. נסי משבצת מסומנת.';return}
     if(candidates.some(m=>m.promo)){promotion=candidates;setVisible($('promotion'),true);return}
-    playGame(candidates[0]);scheduleOpponent();return;
+    humanGame(candidates[0]);return;
   }
   const p=puzzles[idx];
   if(u!==p.moves[step]&&!(step===0&&p.accept?.includes(u))){$('feedback').textContent='עוד ניסיון! חשבי על המשימה או בקשי רמז.';selected=null;draw();return}
   const m=C.from(state,u);if(!m)return;
-  state=C.play(state,m);lastMove=m;playedMoves.push(u);step++;selected=null;draw();
-  if(step===p.moves.length){showSuccess();draw();return}
-  busy=true;const current=token;$('feedback').textContent='עכשיו תור הארנבונים השחורים…';
-  setTimeout(()=>{if(current!==token)return;const reply=C.from(state,p.moves[step]);state=C.play(state,reply);lastMove=reply;playedMoves.push(p.moves[step++]);busy=false;draw();$('feedback').textContent='עכשיו מצאי את מהלך המט!'},650);
+  const previous=state,current=token;state=C.play(state,m);lastMove=m;playedMoves.push(u);step++;selected=null;busy=true;
+  const finished=draw(m,previous);
+  if(step===p.moves.length){done.add(p.id);completed=true;save();finished.then(ok=>{if(ok&&current===token){showSuccess();draw()}});return}
+  $('feedback').textContent='עכשיו תור הארנבונים השחורים…';
+  finished.then(ok=>{if(!ok||current!==token)return;setTimeout(()=>{
+    if(current!==token)return;const reply=C.from(state,p.moves[step]),before=state;state=C.play(state,reply);lastMove=reply;playedMoves.push(p.moves[step++]);
+    draw(reply,before).then(ok=>{if(ok&&current===token){busy=false;$('feedback').textContent='עכשיו מצאי את מהלך המט!'}});
+  },300)});
 }
 function gameStatus(){
-  const result=O.result(gameState,gameKeys);busy=!!gameEnded||result.over||gameState.t==='b';
-  $('gameStatus').textContent=gameEnded||result.text||(gameState.t==='b'?'המחשב חושב…':C.check(gameState)?'המלך שלך בשח. בחרי מהלך שיוציא אותו מסכנה.':'מהלך שלך · את משחקת בכלים הלבנים');
+  const result=O.result(gameState,gameKeys);busy=!!gameEnded||result.over||gameState.t==='b'||animating;
+  $('gameStatus').textContent=gameEnded||result.text||(gameState.t==='b'?'המחשב חושב…':animating?'הארנבון קופץ למשבצת…':C.check(gameState)?'המלך שלך בשח. בחרי מהלך שיוציא אותו מסכנה.':'מהלך שלך · את משחקת בכלים הלבנים');
   $('undo').disabled=!gameMoves.length;$('gameHint').disabled=busy;
   setVisible($('claimDraw'),!gameEnded&&!result.over&&result.claim&&gameState.t==='w');
-  $('moveCount').textContent=`${Math.ceil(gameMoves.length/2)} מהלכים · רמה קלה`;
+  const count=Math.ceil(gameMoves.length/2);$('moveCount').textContent=`${count} ${count===1?'מהלך':'מהלכים'} · רמה קלה`;
 }
-function playGame(m){gameState=C.play(gameState,m);gameMoves.push(C.uci(m));gameKeys.push(O.key(gameState));selected=null;lastMove=m;setVisible($('promotion'),false);promotion=[];saveGame();gameStatus();draw()}
+function playGame(m){const previous=gameState,current=token;gameState=C.play(gameState,m);gameMoves.push(C.uci(m));gameKeys.push(O.key(gameState));selected=null;lastMove=m;setVisible($('promotion'),false);promotion=[];saveGame();const finished=draw(m,previous);gameStatus();return finished.then(ok=>{if(ok&&current===token){gameStatus();return true}return false})}
+function humanGame(m){const current=token;playGame(m).then(ok=>{if(ok&&current===token)scheduleOpponent()})}
 function scheduleOpponent(){
   if(mode!=='game'||gameState.t!=='b'||gameEnded||O.result(gameState,gameKeys).over)return;
   busy=true;const current=token;setTimeout(()=>{if(current!==token||mode!=='game')return;const m=O.choose(gameState);if(m)playGame(m)},500);
@@ -94,26 +117,28 @@ function setMode(next){
   token++;mode=next;selected=null;lastMove=null;promotion=[];$('score').textContent=`🥕 ${done.size} ${done.size===1?'הצלחה':'הצלחות'}`;setVisible($('promotion'),false);
   for(const name of ['puzzles','game']){$(name+'Tab').setAttribute('aria-pressed',String(name===mode));setVisible($(name+'Panel'),name===mode)}
   try{localStorage.setItem('rabbitMode',mode)}catch{}
-  if(mode==='game'){restoreGame();gameStatus();draw();scheduleOpponent()}else load(idx,true);
+  if(mode==='game'){restoreGame();draw();gameStatus();scheduleOpponent()}else load(idx,true);
 }
-$('level').innerHTML=names.slice(1).map((name,i)=>`<option value="${i+1}">${name} · ${puzzles.filter(p=>p.level===i+1).length} חידות</option>`).join('');
+$('level').innerHTML=names.slice(1).map((name,i)=>`<option value="${i+1}">${name} · ${puzzles.filter(p=>p.level===i+1).length} ${puzzles.filter(p=>p.level===i+1).length===1?'חידה':'חידות'}</option>`).join('');
 $('level').onchange=()=>load(puzzles.findIndex(p=>p.level===+$('level').value));
 $('number').max=puzzles.length;$('go').onclick=()=>load((+$('number').value||1)-1);
 $('prev').onclick=()=>load(idx-1);$('next').onclick=()=>load(idx+1);$('reset').onclick=()=>load(idx);$('continue').onclick=()=>load(idx+1);
 $('hint').onclick=()=>{
   if(busy)return;const p=puzzles[idx],u=p.moves[step];hints++;$('feedback').textContent=step?'הצריח השני יכול לסגור את השורה האחרונה.':p.hint;
-  if(hints>=2)$('grid').querySelector(`[data-s="${u.slice(0,2)}"]`).classList.add('hint');if(hints>=3)$('grid').querySelector(`[data-s="${u.slice(2,4)}"]`).classList.add('hint');
+  if(hints>=2)$('grid').querySelector(`[data-s="${u.slice(0,2)}"]`).classList.add('hint');if(hints>=3)$('grid').querySelector(`[data-s="${u.slice(2,4)}"]`).classList.add('hint');if(sceneReady())view.highlights();
 };
 $('bunnies').innerHTML=['wp','wn','bp'].map(p=>`<img src="${sprites[p]}" alt="ארנבון חוגג">`).join('');
 $('puzzlesTab').onclick=()=>setMode('puzzles');$('gameTab').onclick=()=>setMode('game');
-$('newGame').onclick=()=>{token++;gameMoves=[];gameEnded='';const restored=O.replay([]);gameState=restored.state;gameKeys=restored.keys;selected=null;lastMove=null;promotion=[];setVisible($('promotion'),false);saveGame();gameStatus();draw()};
-$('undo').onclick=()=>{token++;gameMoves.splice(gameState.t==='b'?gameMoves.length-1:Math.max(0,gameMoves.length-2));const restored=O.replay(gameMoves);gameState=restored.state;gameKeys=restored.keys;gameEnded='';selected=null;lastMove=null;promotion=[];setVisible($('promotion'),false);saveGame();gameStatus();draw()};
-$('gameHint').onclick=()=>{if(busy)return;const m=O.choose(gameState,()=>.5);if(!m)return;selected=m.i;draw();$('grid').querySelector(`[data-s="${C.sq(m.j)}"]`).classList.add('hint');$('gameStatus').textContent=`אפשר להזיז את ה${pieceNames[C.type(gameState.b[m.i])]} מ־${C.sq(m.i)} ל־${C.sq(m.j)}. הבחירה שלך!`};
+$('newGame').onclick=()=>{token++;gameMoves=[];gameEnded='';const restored=O.replay([]);gameState=restored.state;gameKeys=restored.keys;selected=null;lastMove=null;promotion=[];setVisible($('promotion'),false);saveGame();draw();gameStatus()};
+$('undo').onclick=()=>{token++;gameMoves.splice(gameState.t==='b'?gameMoves.length-1:Math.max(0,gameMoves.length-2));const restored=O.replay(gameMoves);gameState=restored.state;gameKeys=restored.keys;gameEnded='';selected=null;lastMove=null;promotion=[];setVisible($('promotion'),false);saveGame();draw();gameStatus()};
+$('gameHint').onclick=()=>{if(busy)return;const m=O.choose(gameState,()=>.5);if(!m)return;selected=m.i;draw();$('grid').querySelector(`[data-s="${C.sq(m.j)}"]`).classList.add('hint');if(sceneReady())view.highlights();$('gameStatus').textContent=`אפשר להזיז את ה${pieceNames[C.type(gameState.b[m.i])]} מ־${C.sq(m.i)} ל־${C.sq(m.j)}. הבחירה שלך!`};
 $('claimDraw').onclick=()=>{if(!O.result(gameState,gameKeys).claim)return;gameEnded='המשחק הסתיים בתיקו לבקשתך.';saveGame();gameStatus()};
-$('resign').onclick=()=>{token++;selected=null;promotion=[];setVisible($('promotion'),false);gameEnded='בחרת לסיים את המשחק. אפשר להתחיל שוב או להחזיר מהלך.';saveGame();gameStatus();draw()};
+$('resign').onclick=()=>{token++;selected=null;promotion=[];setVisible($('promotion'),false);gameEnded='בחרת לסיים את המשחק. אפשר להתחיל שוב או להחזיר מהלך.';saveGame();draw();gameStatus()};
 for(const [type,name]of Object.entries({q:'מלכה',r:'צריח',b:'רץ',n:'פרש'})){
-  const button=document.createElement('button');button.textContent=name;button.dataset.piece=type;button.onclick=()=>{const m=promotion.find(m=>m.promo===type);if(m){playGame(m);scheduleOpponent()}};$('promotionChoices').append(button);
+  const button=document.createElement('button');button.textContent=name;button.dataset.piece=type;button.onclick=()=>{const m=promotion.find(m=>m.promo===type);if(m)humanGame(m)};$('promotionChoices').append(button);
 }
+view=window.Rabbit3D?.create(board,$('grid'));
+board.addEventListener('click',event=>{if(event.target.closest('.sq')||!sceneReady())return;const i=view.pick(event.clientX,event.clientY);if(i!==null)tap(i)});
 let initialMode;try{initialMode=localStorage.getItem('rabbitMode')}catch{}
 if(initialMode==='game')setMode('game');else load(idx,true);
 })();

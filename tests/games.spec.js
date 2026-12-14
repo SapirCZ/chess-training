@@ -5,6 +5,7 @@ const idx=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
 const activePuzzles=puzzles.filter(p=>p.mate).sort((a,b)=>a.mate-b.mate||a.id-b.id);
 async function press(locator,testInfo){if(testInfo.project.use.hasTouch)await locator.tap();else await locator.click()}
 async function move(page,uci,game,info){
+  if(game==='rabbit'){await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await expect(page.locator('.board')).not.toHaveAttribute('data-moving','true')}
   const square=s=>page.locator(game==='rabbit'?`[data-s="${s}"]`:`.square[data-i="${idx(s)}"]`);
   await press(square(uci.slice(0,2)),info);await press(square(uci.slice(2,4)),info);
   if(uci[4]&&game==='lab')await press(page.locator('#promoRow button').nth(['q','r','b','n'].indexOf(uci[4])),info);
@@ -72,16 +73,18 @@ test('invalid saved JSON and unexpected stored types cannot blank either board',
 });
 
 test('PWA manifests, icons, offline direct navigation and saved moves',async({browser,contextOptions},info)=>{
+  test.setTimeout(120000);
   const proxy=info.project.use.browserName==='webkit'?await offlineProxy():null;
   const context=await browser.newContext({...contextOptions,...(proxy?{proxy:{server:proxy.server}}:{})});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
   await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
+  const can3D=await page.evaluate(()=>{const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2');if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();return !!gl});
   await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))});
   const report=await page.evaluate(async()=>{const result=[];for(const name of ['club','rabbit','lab']){const m=await(await fetch(name+'.webmanifest')).json();const icons=[];for(const icon of m.icons)icons.push((await fetch(icon.src)).status);result.push({display:m.display,start:m.start_url,dir:m.dir,icons})}return result});
   for(const m of report){expect(m.display).toBe('standalone');expect(m.dir).toBe('rtl');expect(m.icons).toEqual([200,200])}
   if(proxy)proxy.block();else await context.setOffline(true);
-  await page.goto('ruti-rabbit-chess.html?offline-test');await expect(page.locator('.sq')).toHaveCount(64);await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await page.reload();await expect(page.locator('#score')).toContainText('1');
+  await page.goto('ruti-rabbit-chess.html?offline-test');await expect(page.locator('.sq')).toHaveCount(64);await expect(page.locator('.board')).toHaveAttribute('data-renderer',can3D?'webgl':'flat');await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await page.reload();await expect(page.locator('#score')).toContainText('1');
   await press(page.locator('#gameTab'),info);await expect(page.locator('.sq img')).toHaveCount(32);await move(page,'e2e4','rabbit',info);await expect(page.locator('#gameStatus')).toContainText('מהלך שלך');await page.reload();await expect(page.locator('[data-s="e4"] img')).toHaveAttribute('alt','wp');
   await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate');await expect(page.locator('.mate-overlay')).toHaveCount(1);await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
   await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
@@ -126,7 +129,7 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
 });
 
 test('all 55 mate puzzles and all 214 rabbit puzzles solve through board controls',async({page},info)=>{
-  test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(600000);
+  test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('chess-lab.html');
   for(let i=0;i<activePuzzles.length;i++){const p=activePuzzles[i];await jump(page,'lab',i+1,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
   await expect(page.locator('#solvedCount')).toHaveText('55');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('55');

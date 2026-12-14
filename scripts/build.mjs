@@ -2,13 +2,17 @@ import {readFile,writeFile,mkdir,readdir,rename,mkdtemp,access} from 'node:fs/pr
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {build} from 'esbuild';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const pages=['index.html','ruti-rabbit-chess.html','chess-lab.html','club.webmanifest','rabbit.webmanifest','lab.webmanifest','.nojekyll'];
 async function walk(dir){const out=[];for(const f of await readdir(path.join(root,dir),{withFileTypes:true})){const p=dir+'/'+f.name;if(f.isDirectory())out.push(...await walk(p));else out.push(p)}return out}
 async function exists(p){try{await access(p);return true}catch{return false}}
-const publicSources=[...pages,...await walk('assets')].sort();
-const inputs=[...publicSources,'scripts/build.mjs'].sort();
+const authoredSources=[...pages,...await walk('assets')].sort();
+const inputs=[...authoredSources,...await walk('src'),'scripts/build.mjs','package-lock.json'].sort();
 const buffers=new Map();for(const p of inputs)buffers.set(p,await readFile(path.join(root,p)));
+const bundle=await build({entryPoints:[path.join(root,'src/rabbit-scene.js')],bundle:true,write:false,minify:true,format:'iife',platform:'browser',target:['safari15','chrome100'],legalComments:'none'});
+buffers.set('assets/rabbit-scene.js',Buffer.from(bundle.outputFiles[0].contents));
+const publicSources=[...authoredSources,'assets/rabbit-scene.js'].sort();
 const hash=createHash('sha256');for(const p of inputs)hash.update(p).update(buffers.get(p));
 const version=hash.digest('hex').slice(0,16);
 // New URLs prevent an existing page's script/style memory cache from reusing old code.
