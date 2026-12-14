@@ -1,26 +1,31 @@
-# Verified deployment and mate explanations
+# Verified progressive mate course
 
-Verified on 2026-12-14 against **https://sapircz.github.io/chess-training/**.
+Verified on 2026-12-14 at **https://sapircz.github.io/chess-training/**.
 
+- [Adult mate course](https://sapircz.github.io/chess-training/chess-lab.html)
 - [Ruti's Rabbit Chess](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html)
-- [Chess Lab and Hebrew mate explanations](https://sapircz.github.io/chess-training/chess-lab.html)
-- [Successful build, tests and deployment](https://github.com/SapirCZ/chess-training/actions/runs/49270096624)
-- Current runtime commit: `e19d0e4921dd4cc863d82ebd922fe10e88b14a0e`.
-- Current service-worker cache: `chess-training-ec1c105dd6ff9b7f`.
+- [Successful build, tests and deployment](https://github.com/SapirCZ/chess-training/actions/runs/49282357763)
+- Runtime commit: `bc8880d86668172e0bf01883c53c609a9766a91c`.
+- Service-worker cache: `chess-training-5b339e2a2955da84`.
 
-| Verification | Result |
+| Check | Result |
 | --- | --- |
-| GitHub Actions on Linux | 86 browser scenarios passed; 12 deliberate repeated-corpus cases skipped; deployment successful |
-| Teaching logic | 10 tests passed, including all 55 authored mate endings |
-| Published site | 8 targeted explanation and offline scenarios passed in Chromium desktop, WebKit desktop, iPhone portrait and iPad landscape emulation |
-| Upgrade from the original deployed version | Chromium and iPhone WebKit preserved completed progress and showed the explanation on the first refresh, and again after the new worker activated |
-| Published runtime files | All 37 files returned HTTP 200 and matched the validated deployment artifact byte-for-byte |
-| Original data and artwork | All 83 Chess Lab puzzle objects unchanged; all 13 original images match their SHA-256 digests |
-| Full puzzle corpus in CI | All 83 Chess Lab puzzles and all 14 rabbit puzzles solved through board controls once in each engine |
+| GitHub Actions browser matrix | 114 passed, 12 deliberate repeated-corpus cases skipped; deployment successful |
+| Chess teaching logic | 11 tests passed |
+| Published site | 16 targeted cases passed in Chromium desktop and WebKit desktop, iPhone portrait and iPad landscape emulation |
+| Active curriculum | 15 mate-in-one → 25 mate-in-two → 15 mate-in-three puzzles; visible numbering 1–55 |
+| Complete active puzzle corpus | All 55 mate puzzles and 14 rabbit puzzles solved through board controls in each engine in CI |
+| Forced-mate proof | All 55 mate puzzles verified against every legal defender reply within the required depth after each authored learner move |
+| Deployed artifact | All 37 runtime files returned HTTP 200 and matched the tested artifact byte-for-byte |
+| Retained original input | All 83 original adult puzzle objects and all 13 original rabbit graphics unchanged |
 
-The new teaching scenarios verify the checking piece and square, all escape-square explanations, capture/block reasoning, the guide, final-position navigation, explanations updating during backward/forward review, distinction from non-mating positions, absence of horizontal overflow, and offline rendering. The ten logic cases also cover protected queens, king-capture x-rays, legal capture/block defenses, stalemate, double check, pinned defenders and en passant.
+The active adult game excludes the 28 non-mate exercises. Course puzzle 16 maps to original puzzle ID 34; puzzle 41 maps to ID 69. Tests verify progression across both stage boundaries, stopping at the end, random practice within the current stage, restoration after refresh, and migration from an old non-mate position. Original record IDs remain stable. Records for retired exercises remain in local storage/export but do not affect the active course's statistics.
 
-The complete browser matrix uses Chromium and WebKit at seven viewport configurations per engine:
+The reported puzzle 13 is checkmate because the white pawn on f6 attacks g7. iPhone rendered the original Unicode pawn as a black emoji, making the correct position look wrong. A text-presentation selector did not reliably prevent this with every tested emoji font. Pawns now use authored inline SVG shapes with explicit white/black fills. The browser regression checks inspect actual rendered SVG pixels and the diagram's f6 → g7 control arrow, rather than relying only on CSS color declarations.
+
+Visual explanations mark the checking piece and king, draw check/control arrows, distinguish attacked squares from squares occupied by the defending side, and let the learner tap an escape square to see the relevant defender. Tests verify tapping the board and coordinate controls, board flipping, hiding/restoring overlays, clearing them on restart, offline operation and preserved progress. The Hebrew interface uses instructions such as “מהלך של הלבן” and explicitly explains that mate-in-two counts two learner moves with an opponent reply between them. No material-gain or variation jargon appears in the active tasks.
+
+The full matrix runs Chromium and WebKit in seven configurations per engine:
 
 | Viewport | Dimensions |
 | --- | --- |
@@ -29,12 +34,8 @@ The complete browser matrix uses Chromium and WebKit at seven viewport configura
 | iPad portrait / landscape | 768 × 1024 / 1024 × 768 |
 | Android tablet portrait / landscape | 800 × 1280 / 1280 × 800 |
 
-The other regression checks cover pieces and board rendering, real taps/clicks, mouse dragging, hints, automatic replies, navigation/filters, board flipping, solution review, celebrations, progress after refresh, invalid stored data, rotation, manifests/icons and offline direct links. The 12 intentional skips avoid repeating the whole corpus at each mobile size; all mobile configurations still run their interaction, explanation and offline scenarios.
+Other checks cover real piece taps/clicks, mouse dragging, hints, automatic replies, solution review, celebrations, progress persistence, malformed stored data, rotation, manifests/icons and offline direct links. The 12 skips avoid repeating the full corpus at every mobile size; all mobile configurations execute their interaction, curriculum, visual-explanation and offline cases. No application JavaScript exceptions were observed in the final runs.
 
-The upgrade test reproduced a browser continuing to execute the old same-URL game script despite having an updated worker cache. The build now publishes JavaScript and CSS at content-hashed URLs. The same existing browser sessions then loaded the new explanation code on the first refresh while retaining their solved progress. Canonical editable sources and storage keys are unchanged. A preceding local build is retained until validation and the scoped cleanup step.
+WebKit offline tests disconnect a temporary forwarding proxy after installation to avoid [Playwright's offline-emulation issue](https://github.com/microsoft/playwright/issues/42775). JavaScript and CSS use content-hashed URLs so older installations receive the updated code without clearing saved progress. Upgrade checks passed in Chromium and iPhone WebKit emulation. Current and previous raw reports and the user's bug screenshots are retained privately, outside the deployed artifact.
 
-WebKit offline tests disconnect a temporary forwarding proxy after installation to avoid [Playwright's documented offline-emulation issue](https://github.com/microsoft/playwright/issues/42775). The public-origin pages continued to render and solve puzzles, display explanations and retain completed progress on refresh. No application JavaScript exceptions were observed in the final tests.
-
-The preceding validated releases remain in Git history, including the [initial live verification](https://github.com/SapirCZ/chess-training/blob/ed6705c/VALIDATION.md). Raw current and previous reports and the upgrade diagnostic are retained privately; they are not part of the website artifact.
-
-Physical devices and the operating system's home-screen installation UI were not directly tested. Device emulation does not certify older Safari releases. Progress is local to the browser or installed app; see [README](README.md) for installation, maintenance, the corrected original rabbit mate solution and storage limitations.
+Physical devices and the operating system's home-screen installation UI were not directly tested. Older Safari versions are not certified. Progress is local to the browser or installed app. See [README](README.md) for installation, maintenance, original-data retention and storage limitations.
