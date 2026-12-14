@@ -130,6 +130,9 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
 
 test('all 55 mate puzzles and all 214 rabbit puzzles solve through board controls',async({page},info)=>{
   test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});
+  // Exhaustive rule/navigation coverage uses the supported illustrated renderer.
+  // Dedicated 3D cases separately audit every projected target and actual hopping.
+  await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:original.call(this,type,...args)}});
   await page.goto('chess-lab.html');
   for(let i=0;i<activePuzzles.length;i++){const p=activePuzzles[i];await jump(page,'lab',i+1,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
   await expect(page.locator('#solvedCount')).toHaveText('55');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('55');

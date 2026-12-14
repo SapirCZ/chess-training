@@ -89,11 +89,15 @@ class RabbitScene{
     if(previous.b[capture]){const victim=this.model(previous.b[capture]);victim.position.copy(point(capture));this.movers.add(victim)}
     const distance=Math.max(...moving.map(p=>p.start.distanceTo(p.end))),hops=Math.min(3,Math.max(1,Math.ceil(distance/2))),duration=360+hops*100;
     this.isMoving=true;this.board.dataset.moving='true';this.board.dataset.hopFrom=String(m.i);this.board.dataset.hopTo=String(m.j);
+    this.render();
     this.board.dispatchEvent(new CustomEvent('rabbit:hopstart',{detail:{from:m.i,to:m.j,count:moving.length}}));
     return new Promise(resolve=>{
-      this.resolveMove=resolve;const start=performance.now();
+      this.resolveMove=resolve;let elapsed=0,lastFrame=null,airborne=false;
       const tick=now=>{
-        const t=Math.min(1,(now-start)/duration),lift=Math.sin((t*hops%1)*Math.PI)*(0.46+distance*.035);
+        // Mobile scrolling, shader startup or a resumed tab may delay the first frame.
+        // Start on that frame, then retain visible airborne frames even under a stall.
+        if(lastFrame!==null){const delta=Math.max(0,now-lastFrame);elapsed+=airborne?delta:Math.min(delta,duration/(hops*2))}lastFrame=now;
+        const t=Math.min(1,elapsed/duration),lift=Math.sin((t*hops%1)*Math.PI)*(0.46+distance*.035);if(lift>.2)airborne=true;
         for(const p of moving){p.model.position.lerpVectors(p.start,p.end,t);p.model.position.y+=t===1?0:lift;p.model.rotation.z=Math.sin(t*Math.PI*2)*.065;p.model.scale.set(1+Math.sin(t*Math.PI)*.035,1-Math.sin(t*Math.PI)*.04,1)}
         this.board.dataset.hopHeight=String(t===1?0:lift);this.render();
         if(t<1)this.frame=requestAnimationFrame(tick);

@@ -11,6 +11,8 @@ test('rabbit 3D: visible volume, no medallions, projected touch and airborne mov
       const entry={...event.detail,maxHeight:0};window.hops.push(entry);
       const watch=()=>{entry.maxHeight=Math.max(entry.maxHeight,Number(document.querySelector('.board').dataset.hopHeight)||0);if(document.querySelector('.board').dataset.moving==='true')requestAnimationFrame(watch)};
       requestAnimationFrame(watch);
+      // Reproduce a delayed first paint without reducing the airborne assertion.
+      if(window.delayFirstHopFrame){window.delayFirstHopFrame=false;const native=requestAnimationFrame;window.requestAnimationFrame=callback=>{window.requestAnimationFrame=native;return native(()=>{const end=performance.now()+750;while(performance.now()<end){}callback(performance.now())})}}
     },true);
   });
   await page.goto('ruti-rabbit-chess.html');await expect(page.locator('.sq')).toHaveCount(64);
@@ -22,6 +24,7 @@ test('rabbit 3D: visible volume, no medallions, projected touch and airborne mov
     expect(pixels).toBeGreaterThan(30);
   }else expect(renderer).toBe('flat');
   expect(await sq(page,'d2').evaluate(e=>getComputedStyle(e,'::before').content)).toBe('none');
+  await page.evaluate(()=>{window.delayFirstHopFrame=true});
   await press(sq(page,'d2'),info);await expect(sq(page,'d2')).toHaveClass(/selected/);await press(sq(page,'d5'),info);
   await expect(page.locator('#party')).toBeVisible();await expect(sq(page,'d5').locator('img')).toHaveAttribute('alt','wr');
   if(available){const hops=await page.evaluate(()=>window.hops);expect(hops[0].from).toBe(51);expect(hops[0].to).toBe(27);expect(hops[0].maxHeight).toBeGreaterThan(.2);await expect(board).toHaveAttribute('data-hops-completed','1')}
@@ -31,6 +34,20 @@ test('rabbit 3D: visible volume, no medallions, projected touch and airborne mov
   await expect(board).toHaveAttribute('data-moving','false');
   if(available){expect((await page.evaluate(()=>window.hops)).length).toBe(2);await expect(board).toHaveAttribute('data-hops-completed','2')}
   if(process.env.SAVE_RABBIT_3D_PREVIEW&&info.project.name==='webkit-iphone-portrait')await board.screenshot({path:'generated/rabbit-3d/previews/final-mobile.png'});
+});
+
+test('rabbit 3D: every puzzle source and destination has a clear projected touch target',async({page},info)=>{
+  test.skip(!info.project.name.endsWith('-desktop'),'Projection is audited once per engine; responsive touch cases cover every viewport.');test.setTimeout(180000);
+  await page.addInitScript(()=>{let value;Object.defineProperty(window,'Rabbit3D',{get:()=>value,set:api=>{value=api;const create=api.create;api.create=(...args)=>window.auditScene=create(...args)}})});
+  await page.goto('ruti-rabbit-chess.html');await expect(page.locator('.sq')).toHaveCount(64);
+  const result=await page.evaluate(()=>{
+    const C=window.RabbitRules,scene=window.auditScene,failures=[];if(!scene)return {renderer:'flat',positions:window.RabbitPuzzles.length,failures};
+    const render=scene.render;scene.render=()=>scene.scene.updateMatrixWorld(true);
+    // Audit real mesh/camera geometry without rasterizing 216 redundant frames.
+    // Other cases inspect actual pixels and airborne animation.
+    try{for(const puzzle of window.RabbitPuzzles){let state=C.parse(puzzle.fen);for(const uci of puzzle.moves){scene.sync(state);for(const square of [uci.slice(0,2),uci.slice(2,4)]){const box=document.querySelector(`[data-s="${square}"]`).getBoundingClientRect(),picked=scene.pick(box.x+box.width/2,box.y+box.height/2);if(picked!==C.idx(square))failures.push({id:puzzle.id,uci,square,picked})}state=C.play(state,C.from(state,uci))}}}finally{scene.render=render;scene.sync(C.parse(window.RabbitPuzzles[0].fen))}
+    return {renderer:'webgl',positions:window.RabbitPuzzles.length,failures};
+  });info.annotations.push({type:'projection-renderer',description:result.renderer});expect(result.positions).toBe(214);expect(result.failures).toEqual([]);
 });
 
 test('rabbit 3D: interrupted hops and reduced motion preserve the playable position',async({page},info)=>{
