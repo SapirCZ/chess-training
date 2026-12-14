@@ -75,3 +75,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .mate-explanation button[data-escape-square][aria-pressed="true"]{border-color:#45dbd0;background:#244743;box-shadow:inset 0 0 0 1px #45dbd0}
 #visualToggle{min-height:44px}
 #visualReason{border-inline-start:3px solid #45dbd0;padding-inline-start:10px}
+
+.lab-game .piece.pawn{display:block;width:100%;height:100%;transform:none;text-shadow:none}
+.lab-game .piece.pawn svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px #1114)}

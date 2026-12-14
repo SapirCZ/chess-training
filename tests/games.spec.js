@@ -93,11 +93,11 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
   await jump(page,'lab',13,info);
   const white=page.locator('.square[data-i="21"] .piece');
   const black=page.locator('.square[data-i="13"] .piece');
-  await expect(white).toHaveClass(/\bw\b/);await expect(white).toHaveText('\u265f\ufe0e');
+  await expect(white).toHaveClass(/\bw\b/);await expect(white.locator('svg')).toHaveAttribute('data-side','w');await expect(white.locator('svg g')).toHaveAttribute('fill','#fffaf0');
   await expect(black).toHaveClass(/\bb\b/);
-  const pixels=await white.evaluate(e=>{
+  const pixels=await white.evaluate(async e=>{
     const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;
-    const c=canvas.getContext('2d');c.font='64px "Apple Color Emoji","Noto Color Emoji",serif';c.fillStyle=getComputedStyle(e).color;c.fillText(e.textContent,12,76);
+    e.style.fontFamily='"Apple Color Emoji","Noto Color Emoji",serif';const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(e.querySelector('svg')));await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject});const c=canvas.getContext('2d');c.drawImage(image,0,0,96,96);
     const a=c.getImageData(0,0,96,96).data;let white=0,dark=0;
     for(let i=0;i<a.length;i+=4)if(a[i+3]>128){if(a[i]>230&&a[i+1]>230&&a[i+2]>215)white++;if(a[i]<100&&a[i+1]<100&&a[i+2]<100)dark++}
     return {white,dark};
@@ -119,7 +119,7 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
   await press(page.locator('#visualToggle'),info);await expect(page.locator('.mate-overlay')).toHaveCount(0);
   await press(page.locator('#visualToggle'),info);await expect(page.locator('.mate-overlay')).toHaveCount(1);
   await layout(page);await press(page.locator('#restart'),info);await expect(page.locator('.mate-overlay')).toHaveCount(0);
-  await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');await expect(white).toHaveText('\u265f\ufe0e');
+  await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');await expect(white.locator('svg')).toHaveAttribute('data-side','w');await expect(white.locator('svg g')).toHaveAttribute('fill','#fffaf0');
 });
 
 test('all 55 mate puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{

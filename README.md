@@ -28,7 +28,7 @@ Mate review now draws an SVG overlay on the real board: red arrows identify chec
 
 The adult interface uses natural Hebrew prompts such as **מהלך של הלבן / מהלך של השחור**, plural instructions, and clearer feedback and explanatory text. Original puzzle objects and rabbit artwork remain unchanged.
 
-The reported puzzle 13 is checkmate because its **white pawn on f6 controls g7**. iPhone could render the pawn character as a fixed-color black emoji, contradicting the correct underlying position and explanation. The pawn now explicitly requests Unicode text presentation (`U+265F U+FE0E`), so the existing white/black piece colors apply. Regression checks verify this exact position, the counterexample with a black pawn, and actual light/dark rendered pixels even when a color emoji font is preferred. See [Unicode's presentation-sequence explanation](https://www.unicode.org/emoji/charts/emoji-variants.html).
+The reported puzzle 13 is checkmate because its **white pawn on f6 controls g7**. iPhone could render the pawn character as a fixed-color black emoji, contradicting the correct underlying position and explanation. Pawns now use small, authored inline SVG shapes with explicit white/black fills, independent of fonts and emoji presentation. The editable geometry is in `pieceElement` in `assets/lab.js`. Regression checks verify this exact position, the counterexample with a black pawn, and actual light/dark rendered SVG pixels even when a color emoji font is preferred. See [Unicode's presentation-sequence explanation](https://www.unicode.org/emoji/charts/emoji-variants.html).
 
 ## iPhone / iPad home screen
 
