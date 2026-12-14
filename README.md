@@ -3,7 +3,7 @@
 Two Hebrew, right-to-left chess trainers, published as a static HTTPS website:
 
 - [Choose a game](https://sapircz.github.io/chess-training/)
-- [Ruti's Rabbit Chess · ממלכת הארנבונים](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html) — 14 child-friendly puzzles and the original custom rabbit artwork.
+- [Ruti's Rabbit Chess · ממלכת הארנבונים](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html) — 214 child-friendly puzzles, the original custom rabbit artwork, and a complete easy game against the computer.
 - [Chess Lab](https://sapircz.github.io/chess-training/chess-lab.html) — 55 mate puzzles in three progressive stages; the original 83-puzzle dataset is retained unchanged in the source.
 
 Tap a piece and then its destination. Chess Lab also supports mouse dragging on desktop. No account, backend, analytics, remote fonts, CDN or runtime package downloads are required. Progress stays on the device; it is never uploaded.
@@ -20,7 +20,7 @@ In Chess Lab, solve a puzzle or press **פתרון**, then select **למה זה 
 
 The explanation is computed from the actual board and legal replies, including alternative accepted mate lines, instead of using the same generic sentence for every puzzle. Captures are simulated before square safety is assessed, so revealed rook/bishop attacks and protected checking pieces are explained correctly. Pinned pieces still protect squares against the opposing king, and en passant defenses are handled. The definitions follow [FIDE Laws of Chess, articles 3.1.3, 5.1.1 and 5.2.1](https://handbook.fide.com/chapter/E012023). The original 83 puzzle objects, IDs and saved progress format are unchanged; only the 55 mate puzzles appear in the active course. Explanations work offline with the installed site.
 
-`npm run test:teaching` checks eleven rule and corpus cases; the publication workflow runs these tests in addition to the browser suite.
+`npm run test:teaching` checks sixteen rule, opponent and corpus cases; the publication workflow runs these tests in addition to the browser suite.
 
 ## Visual mate demonstration and Hebrew copy
 
@@ -29,6 +29,16 @@ Mate review now draws an SVG overlay on the real board: red arrows identify chec
 The adult interface uses natural Hebrew prompts such as **מהלך של הלבן / מהלך של השחור**, plural instructions, and clearer feedback and explanatory text. Original puzzle objects and rabbit artwork remain unchanged.
 
 The reported puzzle 13 is checkmate because its **white pawn on f6 controls g7**. iPhone could render the pawn character as a fixed-color black emoji, contradicting the correct underlying position and explanation. Pawns now use small, authored inline SVG shapes with explicit white/black fills, independent of fonts and emoji presentation. The editable geometry is in `pieceElement` in `assets/lab.js`. Regression checks verify this exact position, the counterexample with a black pawn, and actual light/dark rendered SVG pixels even when a color emoji font is preferred. See [Unicode's presentation-sequence explanation](https://www.unicode.org/emoji/charts/emoji-variants.html).
+
+## Rabbit lessons and a gentle complete game
+
+The rabbit app now has **214 puzzles**: the 14 existing lessons and 200 additional distinct boards. The added set contains 120 basic movement/capture lessons (20 for each piece), 60 safe captures (10 for each piece), and 20 simple queen-and-king mate-in-one lessons. The active sequence groups lessons by stage: 126 movement, 63 captures/protection, 22 mate-in-one, two double-attack lessons and one mate-in-two. Every solution is legally checked; all accepted alternatives in the new mate lessons are verified. These are intentionally simple teaching positions, rather than fragments of a random full game.
+
+The original transparent PNG artwork has contrasting light or lavender medallions and outlines on every occupied square, including the white rook on purple squares. No original image bytes were edited. Success now leaves the solved board visible with a highlighted destination and a Hebrew explanation in the adjacent panel. There is no fullscreen celebration or automatic advance. The explanation and final board survive refresh and switching to the complete game; **החידה הבאה** advances only when tapped. Restart reopens the same lesson for another attempt.
+
+Select **משחק מול המחשב** to play a full game as White against a deliberately gentle local computer. It evaluates only one move at a time, varies its choices, and has no rated Elo strength. Legal destinations, an optional move suggestion, undo, a new-game button and automatic game saving help beginners learn without a clock. It supports check/mate, stalemate, castling, en passant and all four promotion choices. Threefold repetition and 50-move draws can be claimed; fivefold repetition and 75-move draws are automatic, as are recognised dead positions (bare kings, one bishop/knight, or bishops confined to one square colour). It does not implement a general solver for every possible dead/blocked position. The rules follow the [FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023). There is no chat opponent, remote server or multiplayer connection; the game works offline.
+
+Existing rabbit completion records keep stable IDs 0–13 even though the visible lesson order grows. `rabbitChess` migrates to version 2 with stable IDs and saved completed-review moves. Full games use the separate `rabbitFullGame` key and remember the selected mode in `rabbitMode`. Invalid stored moves reset only the affected full game. A refresh after a human move resumes the pending computer turn. Mode changes, undo and new game cancel pending computer timers so a late reply cannot alter another board. An already-open older page keeps running until the user refreshes; service worker updates do not force a reload.
 
 ## iPhone / iPad home screen
 
@@ -72,12 +82,13 @@ npm run test:live
 
 For a fork or custom deployment, set `PLAYWRIGHT_BASE_URL` to its full URL, ending in `/`, and run `npm test`.
 
-The suite checks both browser engines at desktop, iPhone portrait/landscape, iPad portrait/landscape and Android tablet portrait/landscape dimensions. It exercises real board taps/clicks, navigation, hints, solution review, automatic replies, celebrations, refresh persistence, invalid stored data, rotation, manifest/icon loading and offline navigation. For WebKit offline tests, a temporary local forwarding proxy disconnects the network after installation, avoiding [Playwright issue #42775](https://github.com/microsoft/playwright/issues/42775); Chromium uses normal offline emulation. The entire active 55-mate + 14-rabbit puzzle corpus is solved through board controls once per engine on the desktop configuration. Reports are written to `generated/test-results/results.json`; CI retains reports and any failure traces for seven days. See [VALIDATION.md](VALIDATION.md) for deployment verification results.
+The suite checks both browser engines at desktop, iPhone portrait/landscape, iPad portrait/landscape and Android tablet portrait/landscape dimensions. It exercises real board taps/clicks, navigation, hints, solution review, automatic replies, celebrations, refresh persistence, invalid stored data, rotation, manifest/icon loading and offline navigation. For WebKit offline tests, a temporary local forwarding proxy disconnects the network after installation, avoiding [Playwright issue #42775](https://github.com/microsoft/playwright/issues/42775); Chromium uses normal offline emulation. The entire active 55-mate + 214-rabbit puzzle corpus is solved through board controls once per engine on the desktop configuration. Reports are written to `generated/test-results/results.json`; CI retains reports and any failure traces for seven days. See [VALIDATION.md](VALIDATION.md) for deployment verification results.
 
 ## Files and maintenance
 
 - `index.html`, `ruti-rabbit-chess.html`, `chess-lab.html`: Hebrew landing page and application markup.
-- `assets/rabbit.js`, `assets/lab.js`: original puzzle data and game logic, with defensive storage loading and browser fixes.
+- `assets/rabbit.js`: child-friendly board, persistent lesson review and full-game UI. `assets/rabbit-rules.js` reuses the validated Chess Lab rules engine; `assets/rabbit-opponent.js` provides a gentle local opponent. `assets/lab.js` retains the original adult dataset.
+- `assets/rabbit-original.json` retains the 14 existing rabbit lessons, including the previously corrected rook mate. `scripts/generate-rabbit-puzzles.mjs` reproducibly adds 200 distinct positions and emits `assets/rabbit-puzzles.js`. Run `npm run generate:rabbit` after changing the lesson recipe, then audit and rebuild.
 - `assets/rabbit/`: the 13 original PNGs, extracted byte-for-byte. `assets/original-artwork.json` records their SHA-256 hashes.
 - `assets/mobile.css`: responsive layouts, safe-area padding, touch sizing, and reduced-motion support.
 - Three `.webmanifest` files and their icons allow a shared or per-game installation. The editable vector/compositing recipe is `design/generate-icons.cjs`; it reuses the original pawn rabbit. To regenerate the PNGs/manifests, install the optional pinned image tool with `npm install --no-save --package-lock=false sharp@0.35.6`, then run `node design/generate-icons.cjs` and rebuild.

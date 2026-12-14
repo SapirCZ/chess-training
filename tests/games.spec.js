@@ -28,11 +28,13 @@ test('rabbit: touch moves, hints, celebration, navigation and saved completion',
   await press(page.locator('#hint'),info);await expect(page.locator('.sq.hint')).toHaveCount(2);
   await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await expect(page.locator('#score')).toContainText('1');
   expect(await page.locator('.bunnies img').first().evaluate(e=>getComputedStyle(e).animationName)).toBe('hop');
-  await page.reload();await expect(page.locator('#score')).toContainText('1');
+  await expect(page.locator('#explanation')).toContainText('הצריח התקדם בקו ישר');
+  await expect(page.locator('#party')).toHaveCSS('position','static');await expect(page.locator('[data-s="d5"] img')).toHaveAttribute('alt','wr');
+  await page.reload();await expect(page.locator('#score')).toContainText('1');await expect(page.locator('#party')).toBeVisible();await expect(page.locator('[data-s="d5"] img')).toHaveAttribute('alt','wr');await expect(page.locator('#number')).toHaveValue('1');
   expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('rabbitChess'))).done).toContain(0);
   await press(page.locator('#next'),info);await expect(page.locator('#number')).toHaveValue('2');await press(page.locator('#prev'),info);await expect(page.locator('#number')).toHaveValue('1');
-  await page.locator('#level').selectOption('5');await expect(page.locator('#number')).toHaveValue('14');
-  await jump(page,'rabbit',14,info);await move(page,'a2a7','rabbit',info);await expect(page.locator('[data-s="g8"] img')).toBeVisible();await move(page,'b1b8','rabbit',info);await expect(page.locator('#party')).toBeVisible();
+  await page.locator('#level').selectOption('5');await expect(page.locator('#number')).toHaveValue('214');
+  await jump(page,'rabbit',214,info);await move(page,'a2a7','rabbit',info);await expect(page.locator('[data-s="g8"] img')).toBeVisible();await move(page,'b1b8','rabbit',info);await expect(page.locator('#party')).toBeVisible();
 });
 
 test('lab: solve, refresh progress, hints, flip, filters and solution review',async({page},info)=>{
@@ -80,6 +82,7 @@ test('PWA manifests, icons, offline direct navigation and saved moves',async({br
   for(const m of report){expect(m.display).toBe('standalone');expect(m.dir).toBe('rtl');expect(m.icons).toEqual([200,200])}
   if(proxy)proxy.block();else await context.setOffline(true);
   await page.goto('ruti-rabbit-chess.html?offline-test');await expect(page.locator('.sq')).toHaveCount(64);await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await page.reload();await expect(page.locator('#score')).toContainText('1');
+  await press(page.locator('#gameTab'),info);await expect(page.locator('.sq img')).toHaveCount(32);await move(page,'e2e4','rabbit',info);await expect(page.locator('#gameStatus')).toContainText('מהלך שלך');await page.reload();await expect(page.locator('[data-s="e4"] img')).toHaveAttribute('alt','wp');
   await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate');await expect(page.locator('.mate-overlay')).toHaveCount(1);await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
   await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
   if(proxy)expect(proxy.blockedRequests).toBeGreaterThan(0);
@@ -122,14 +125,14 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
   await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');await expect(white.locator('svg')).toHaveAttribute('data-side','w');await expect(white.locator('svg g')).toHaveAttribute('fill','#fffaf0');
 });
 
-test('all 55 mate puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{
-  test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(300000);
+test('all 55 mate puzzles and all 214 rabbit puzzles solve through board controls',async({page},info)=>{
+  test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(600000);
   await page.goto('chess-lab.html');
   for(let i=0;i<activePuzzles.length;i++){const p=activePuzzles[i];await jump(page,'lab',i+1,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
   await expect(page.locator('#solvedCount')).toHaveText('55');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('55');
   await page.goto('ruti-rabbit-chess.html');
-  for(let i=0;i<rabbits.length;i++){if(i)await press(page.locator('#close'),info);await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
-  await expect(page.locator('#score')).toContainText('14');await page.reload();await expect(page.locator('#score')).toContainText('14');
+  for(let i=0;i<rabbits.length;i++){await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
+  await expect(page.locator('#score')).toContainText('214');await page.reload();await expect(page.locator('#score')).toContainText('214');
 });
 
 test('lab explains mate, escape squares, final position and the difference from check',async({page},info)=>{
