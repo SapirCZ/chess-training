@@ -12,7 +12,7 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  test-and-build:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,19 +24,35 @@ jobs:
       - run: npm run audit:puzzles
       - run: npm run test:teaching
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm test
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: browser-test-results
-          path: generated/test-results
-          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         with:
           path: generated/site
+  browser-tests:
+    name: ${{ matrix.browser }} / ${{ matrix.viewport }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        viewport: [desktop, iphone-portrait, iphone-landscape, ipad-portrait, ipad-landscape, android-portrait, android-landscape]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm test -- --project=${{ matrix.browser }}-${{ matrix.viewport }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-results-${{ matrix.browser }}-${{ matrix.viewport }}
+          path: generated/test-results
+          retention-days: 7
   deploy:
-    needs: test-and-build
+    needs: [build, browser-tests]
     permissions:
       pages: write
       id-token: write
