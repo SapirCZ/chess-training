@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {puzzles,rabbits} from '../scripts/audit-puzzles.mjs';
 import {offlineProxy} from './offline-proxy.js';
 const idx=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
+const activePuzzles=puzzles.filter(p=>p.mate).sort((a,b)=>a.mate-b.mate||a.id-b.id);
 async function press(locator,testInfo){if(testInfo.project.use.hasTouch)await locator.tap();else await locator.click()}
 async function move(page,uci,game,info){
   const square=s=>page.locator(game==='rabbit'?`[data-s="${s}"]`:`.square[data-i="${idx(s)}"]`);
@@ -44,8 +45,8 @@ test('lab: solve, refresh progress, hints, flip, filters and solution review',as
   const before=await page.locator('.square').first().getAttribute('data-i');await press(page.locator('#flip'),info);expect(await page.locator('.square').first().getAttribute('data-i')).not.toBe(before);
   await jump(page,'lab',2,info);await press(page.locator('#hint'),info);await expect(page.locator('.square.hint')).toHaveCount(1);await expect(page.locator('#message')).toContainText('רמז');
   await press(page.locator('#reveal'),info);await expect(page.locator('#review')).toBeVisible();await press(page.locator('#revNext'),info);await expect(page.locator('#boardStatus')).toContainText('ניתוח');
-  await page.locator('#levelFilter').selectOption('4');await expect(page.locator('#levelLabel')).toContainText('רמה 4');
-  await page.locator('#themeFilter').selectOption('mate3');await expect(page.locator('#task')).toContainText('בשלושה');
+  await page.locator('#levelFilter').selectOption('3');await expect(page.locator('#levelLabel')).toContainText('שלב 3');
+  await expect(page.locator('#task')).toContainText('בשלושה');
   await press(page.locator('.nextBtn:visible'),info);await expect(page.locator('.square')).toHaveCount(64);
 });
 
@@ -107,7 +108,7 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
   const svg=page.locator('.mate-overlay');await expect(svg).toHaveCount(1);
   await expect(svg.locator('line[data-kind="check"][data-from="b8"][data-to="g8"]')).toHaveCount(1);
   const guard=svg.locator('line[data-kind="guard"][data-from="f6"][data-to="g7"]');await expect(guard).toHaveCount(1);
-  await press(page.locator('.square[data-i="14"]'),info);await expect(page.locator('#visualReason')).toContainText('הרגלי הלבן ב־f6');
+  await press(page.locator('.square[data-i="14"]'),info);await expect(page.locator('#visualReason')).toContainText('החייל הלבן ב־f6');
   await press(page.locator('#mateVisual button[data-escape-square="f7"]'),info);await expect(page.locator('#visualReason')).toContainText('מאותו הצבע');
   await press(page.locator('#mateVisual button[data-escape-square="g7"]'),info);
   expect(Number(await guard.getAttribute('x1'))).toBeLessThan(Number(await guard.getAttribute('x2')));
@@ -121,11 +122,11 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
   await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');await expect(white).toHaveText('\u265f\ufe0e');
 });
 
-test('all 83 lab puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{
+test('all 55 mate puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{
   test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(300000);
   await page.goto('chess-lab.html');
-  for(const p of puzzles){await jump(page,'lab',p.id,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');if(p.mate)await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
-  await expect(page.locator('#solvedCount')).toHaveText('83');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('83');
+  for(let i=0;i<activePuzzles.length;i++){const p=activePuzzles[i];await jump(page,'lab',i+1,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
+  await expect(page.locator('#solvedCount')).toHaveText('55');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('55');
   await page.goto('ruti-rabbit-chess.html');
   for(let i=0;i<rabbits.length;i++){if(i)await press(page.locator('#close'),info);await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
   await expect(page.locator('#score')).toContainText('14');await page.reload();await expect(page.locator('#score')).toContainText('14');
@@ -149,6 +150,34 @@ test('lab explains mate, escape squares, final position and the difference from 
   await press(page.locator('#revEnd'),info);await expect(explanation).toHaveAttribute('data-status','checkmate');
   await press(page.locator('#revPrev'),info);await expect(explanation).toHaveAttribute('data-status','playing');
   await jump(page,'lab',16,info);await expect(explanation).toBeHidden();
+  await expect(page.locator('#task')).toContainText('בשני מהלכים');
   await press(page.locator('#reveal'),info);await press(page.locator('#revEnd'),info);
+  await expect(explanation).toHaveAttribute('data-status','checkmate');await press(page.locator('#revPrev'),info);
   await expect(explanation).not.toHaveAttribute('data-status','checkmate');await layout(page);
+});
+
+test('course advances from mate in one to two to three and preserves legacy progress',async({page},info)=>{
+  await page.goto('./');
+  await page.evaluate(()=>localStorage.setItem('chesslab-v1',JSON.stringify({records:{16:{solved:true,attempts:1,first:'clean'}},current:16,streak:1})));
+  await page.goto('chess-lab.html');
+  await expect(page.locator('#headCount')).toHaveText('55 חידות · 3 שלבים');
+  await expect(page.locator('#jump')).toHaveValue('16');await expect(page.locator('#task')).toHaveText('מט בשני מהלכים');
+  await expect(page.locator('#solvedCount')).toHaveText('0');await expect(page.locator('#jump')).toHaveAttribute('max','55');
+  await expect(page.locator('#taskDetail')).toContainText('שני מהלכים שלכם');
+  await expect(page.locator('#themeFilter')).toHaveCount(0);await expect(page.locator('body')).not.toContainText('זכייה בחומר');
+  await jump(page,'lab',15,info);await move(page,'h3a3','lab',info);await expect(page.locator('#message')).toContainText('פתרון נכון');
+  await press(page.locator('.nextBtn:visible'),info);await expect(page.locator('#jump')).toHaveValue('16');
+  await expect(page.locator('#task')).toHaveText('מט בשני מהלכים');
+  await move(page,'b6b7','lab',info);await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');
+  await move(page,'f2f8','lab',info);await expect(page.locator('#message')).toContainText('פתרון נכון');
+  await expect(page.locator('#solvedCount')).toHaveText('2');
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('chesslab-v1')));
+  expect(saved.records['16'].solved).toBe(true);expect(saved.records['15'].solved).toBe(true);expect(saved.records['34'].solved).toBe(true);
+  await page.reload();await expect(page.locator('#jump')).toHaveValue('16');await expect(page.locator('#solvedCount')).toHaveText('2');
+  await jump(page,'lab',40,info);await expect(page.locator('#task')).toHaveText('מט בשני מהלכים');
+  await press(page.locator('.nextBtn:visible'),info);await expect(page.locator('#jump')).toHaveValue('41');
+  await expect(page.locator('#task')).toHaveText('מט בשלושה מהלכים');await expect(page.locator('#levelLabel')).toHaveText('שלב 3 מתוך 3');
+  await jump(page,'lab',55,info);await expect(page.locator('.nextBtn:visible')).toBeDisabled();
+  await page.locator('#levelFilter').selectOption('1');await expect(page.locator('#task')).toHaveText('מט במהלך אחד');await expect(page.locator('.prevBtn:visible')).toBeDisabled();
+  await press(page.locator('#random'),info);await expect(page.locator('#task')).toHaveText('מט במהלך אחד');await layout(page);
 });

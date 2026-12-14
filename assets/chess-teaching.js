@@ -1,7 +1,7 @@
 /* Position-specific teaching. Rules: https://handbook.fide.com/chapter/E012023 */
 (() => {
   'use strict';
-  const nouns = {p:'הרגלי',n:'הפרש',b:'הרץ',r:'הצריח',q:'המלכה',k:'המלך'};
+  const nouns = {p:'החייל',n:'הפרש',b:'הרץ',r:'הצריח',q:'המלכה',k:'המלך'};
   const directions = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
   const inside = (r,c) => r >= 0 && r < 8 && c >= 0 && c < 8;
   const views=new WeakMap(),boardListeners=new WeakMap();
