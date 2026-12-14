@@ -14,7 +14,15 @@ In Chess Lab, solve a puzzle or press **פתרון**, then select **למה זה 
 
 The explanation is computed from the actual board and legal replies, including alternative accepted mate lines, instead of using the same generic sentence for every puzzle. Captures are simulated before square safety is assessed, so revealed rook/bishop attacks and protected checking pieces are explained correctly. Pinned pieces still protect squares against the opposing king, and en passant defenses are handled. The definitions follow [FIDE Laws of Chess, articles 3.1.3, 5.1.1 and 5.2.1](https://handbook.fide.com/chapter/E012023). The original 83 puzzle objects, IDs and saved progress format are unchanged. Explanations work offline with the installed site.
 
-`npm run test:teaching` checks ten rule and corpus cases; the publication workflow runs these tests in addition to the browser suite.
+`npm run test:teaching` checks eleven rule and corpus cases; the publication workflow runs these tests in addition to the browser suite.
+
+## Visual mate demonstration and Hebrew copy
+
+Mate review now draws an SVG overlay on the real board: red arrows identify check, crosses mark attacked escape squares, gold borders mark squares occupied by the defending side, and a turquoise arrow shows which piece controls the selected escape square. Tap a marked square on the board or a coordinate in the explanation to change the demonstration. It follows board flipping and solution review, can be hidden, and does not move pieces or change saved progress. The final-position button brings the board into view.
+
+The adult interface uses natural Hebrew prompts such as **מהלך של הלבן / מהלך של השחור**, plural instructions, and clearer feedback and explanatory text. Original puzzle objects and rabbit artwork remain unchanged.
+
+The reported puzzle 13 is checkmate because its **white pawn on f6 controls g7**. iPhone could render the pawn character as a fixed-color black emoji, contradicting the correct underlying position and explanation. The pawn now explicitly requests Unicode text presentation (`U+265F U+FE0E`), so the existing white/black piece colors apply. Regression checks verify this exact position, the counterexample with a black pawn, and actual light/dark rendered pixels even when a color emoji font is preferred. See [Unicode's presentation-sequence explanation](https://www.unicode.org/emoji/charts/emoji-variants.html).
 
 ## iPhone / iPad home screen
 

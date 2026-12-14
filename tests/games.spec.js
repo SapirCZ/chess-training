@@ -79,11 +79,46 @@ test('PWA manifests, icons, offline direct navigation and saved moves',async({br
   for(const m of report){expect(m.display).toBe('standalone');expect(m.dir).toBe('rtl');expect(m.icons).toEqual([200,200])}
   if(proxy)proxy.block();else await context.setOffline(true);
   await page.goto('ruti-rabbit-chess.html?offline-test');await expect(page.locator('.sq')).toHaveCount(64);await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await page.reload();await expect(page.locator('#score')).toContainText('1');
-  await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
+  await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate');await expect(page.locator('.mate-overlay')).toHaveCount(1);await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
   await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
   if(proxy)expect(proxy.blockedRequests).toBeGreaterThan(0);
   expect(errors).toEqual([]);
   }finally{await context.close();if(proxy)await proxy.close()}
+});
+
+test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('chess-lab.html');
+  await expect(page.locator('#taskDetail')).toContainText('מהלך של הלבן');
+  await jump(page,'lab',13,info);
+  const white=page.locator('.square[data-i="21"] .piece');
+  const black=page.locator('.square[data-i="13"] .piece');
+  await expect(white).toHaveClass(/\bw\b/);await expect(white).toHaveText('\u265f\ufe0e');
+  await expect(black).toHaveClass(/\bb\b/);
+  const pixels=await white.evaluate(e=>{
+    const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;
+    const c=canvas.getContext('2d');c.font='64px "Apple Color Emoji","Noto Color Emoji",serif';c.fillStyle=getComputedStyle(e).color;c.fillText(e.textContent,12,76);
+    const a=c.getImageData(0,0,96,96).data;let white=0,dark=0;
+    for(let i=0;i<a.length;i+=4)if(a[i+3]>128){if(a[i]>230&&a[i+1]>230&&a[i+2]>215)white++;if(a[i]<100&&a[i+1]<100&&a[i+2]<100)dark++}
+    return {white,dark};
+  });
+  expect(pixels.white).toBeGreaterThan(50);expect(pixels.white).toBeGreaterThan(pixels.dark);
+  await move(page,'b1b8','lab',info);
+  await expect(page.locator('#turn')).toHaveText('מהלך של השחור');
+  const svg=page.locator('.mate-overlay');await expect(svg).toHaveCount(1);
+  await expect(svg.locator('line[data-kind="check"][data-from="b8"][data-to="g8"]')).toHaveCount(1);
+  const guard=svg.locator('line[data-kind="guard"][data-from="f6"][data-to="g7"]');await expect(guard).toHaveCount(1);
+  await press(page.locator('.square[data-i="14"]'),info);await expect(page.locator('#visualReason')).toContainText('הרגלי הלבן ב־f6');
+  await press(page.locator('#mateVisual button[data-escape-square="f7"]'),info);await expect(page.locator('#visualReason')).toContainText('מאותו הצבע');
+  await press(page.locator('#mateVisual button[data-escape-square="g7"]'),info);
+  expect(Number(await guard.getAttribute('x1'))).toBeLessThan(Number(await guard.getAttribute('x2')));
+  await press(page.locator('#flip'),info);
+  expect(Number(await guard.getAttribute('x1'))).toBeGreaterThan(Number(await guard.getAttribute('x2')));
+  await press(page.locator('#flip'),info);
+  if(process.env.SAVE_PAWN_PREVIEW&&info.project.name==='webkit-iphone-portrait')await page.locator('.board-area').screenshot({path:'generated/pawn-fix/preview.png'});
+  await press(page.locator('#visualToggle'),info);await expect(page.locator('.mate-overlay')).toHaveCount(0);
+  await press(page.locator('#visualToggle'),info);await expect(page.locator('.mate-overlay')).toHaveCount(1);
+  await layout(page);await press(page.locator('#restart'),info);await expect(page.locator('.mate-overlay')).toHaveCount(0);
+  await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');await expect(white).toHaveText('\u265f\ufe0e');
 });
 
 test('all 83 lab puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{

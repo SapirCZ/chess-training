@@ -69,3 +69,12 @@ test('every authored mate ending gets a complete, consistent explanation',()=>{
     assert.ok([...r.captures,...r.blocking].every(s=>!s.startsWith('אפשר ')));
   }
 });
+test('puzzle 13: the white f6 pawn protects g7; a black pawn would not',()=>{
+  const p=puzzles.find(p=>p.id===13);let state=Chess.parse(p.fen);
+  for(const u of p.lines[0])state=Chess.play(state,Chess.from(state,u));
+  assert.equal(state.b[Chess.idx('f6')],'P');assert.equal(Chess.from(state,'g8g7'),undefined);
+  const r=context.ChessTeaching.analyze(Chess,state),escape=r.escapes.find(e=>Chess.sq(e.square)==='g7');
+  assert.equal(r.status,'checkmate');assert.ok(escape.attackers.includes(Chess.idx('f6')));
+  const misleading={...state,b:state.b.slice()};misleading.b[Chess.idx('f6')]='p';
+  assert.ok(Chess.from(misleading,'g8g7'),'The user is right if the pawn is visually mistaken for black.');
+});

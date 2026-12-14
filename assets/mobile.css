@@ -59,3 +59,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .mate-explanation bdi{font-family:ui-monospace,monospace;white-space:nowrap}
 .mate-verdict{border-inline-start:3px solid var(--accent);padding-inline-start:12px;font-weight:700}
 .lab-game .board-area.has-explanation{position:static}
+.lab-game .board{position:relative}
+.mate-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.lab-game .square.visual-checker{box-shadow:inset 0 0 0 3px #ff7d83}
+.lab-game .square.visual-king{box-shadow:inset 0 0 0 3px #ff7d83}
+.lab-game .square.visual-danger{box-shadow:inset 0 0 0 2px #ff7d83}
+.lab-game .square.visual-own{box-shadow:inset 0 0 0 3px #e5c486}
+.lab-game .square.visual-safe{box-shadow:inset 0 0 0 3px #8fd4ae}
+.lab-game .square.visual-focus{outline:4px solid #45dbd0;outline-offset:-5px;z-index:2}
+.mate-visual{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0;background:var(--bg)}
+.mate-visual h4{margin-top:0}
+.visual-legend{font-size:13px;color:var(--muted)}
+.visual-choices{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.mate-explanation button[data-escape-square]{min-width:44px;min-height:44px;padding:6px;font-weight:700}
+.mate-explanation button[data-escape-square][aria-pressed="true"]{border-color:#45dbd0;background:#244743;box-shadow:inset 0 0 0 1px #45dbd0}
+#visualToggle{min-height:44px}
+#visualReason{border-inline-start:3px solid #45dbd0;padding-inline-start:10px}
