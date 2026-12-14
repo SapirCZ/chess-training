@@ -11,10 +11,12 @@ const viewports=[
 ];
 export default defineConfig({
   globalSetup:'./scripts/test-setup.mjs',
-  testDir:'tests',fullyParallel:true,workers:process.env.CI?4:2,timeout:60000,expect:{timeout:10000},
+  testDir:'tests',fullyParallel:true,workers:process.env.CI?1:2,timeout:60000,expect:{timeout:10000},
   reporter:[['list'],['json',{outputFile:process.env.PLAYWRIGHT_REPORT_PATH||'generated/test-results/results.json'}]],
   outputDir:'generated/test-results/artifacts',
-  use:{baseURL:live||'http://127.0.0.1:4173/chess-training/',trace:'retain-on-failure',screenshot:'only-on-failure',actionTimeout:12000},
+  // Software WebGL on the shared runner competes with per-frame trace screenshots.
+  // Keep DOM/network/source traces and failure screenshots; serialize GPU contexts.
+  use:{baseURL:live||'http://127.0.0.1:4173/chess-training/',trace:process.env.CI?{mode:'retain-on-failure',screenshots:false,snapshots:true,sources:true}:'retain-on-failure',screenshot:'only-on-failure',actionTimeout:12000},
   projects:['chromium','webkit'].flatMap(browserName=>viewports.map(([name,use])=>({name:browserName+'-'+name,use:{...use,browserName}}))),
   webServer:live?undefined:{command:'node scripts/serve.mjs',url:'http://127.0.0.1:4173/chess-training/',reuseExistingServer:!process.env.CI}
 });
