@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 const square=(page,s)=>page.locator(`[data-s="${s}"]`);
 async function press(el,info){if(info.project.use.hasTouch)await el.tap();else await el.click()}
 async function move(page,u,info){await press(square(page,u.slice(0,2)),info);await press(square(page,u.slice(2,4)),info)}
-async function seed(page,moves){await page.evaluate(moves=>{localStorage.setItem('rabbitMode','game');localStorage.setItem('rabbitFullGame',JSON.stringify({version:1,moves}))},moves);await page.reload();await expect(page.locator('.sq')).toHaveCount(64)}
+async function seed(page,moves){await page.goto('./');await page.evaluate(moves=>{localStorage.setItem('rabbitMode','game');localStorage.setItem('rabbitFullGame',JSON.stringify({version:1,moves}))},moves);await page.goto('ruti-rabbit-chess.html');await expect(page.locator('.sq')).toHaveCount(64)}
 test.beforeEach(async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));page.__errors=errors});
 test.afterEach(async({page})=>{expect(page.__errors).toEqual([])});
 
