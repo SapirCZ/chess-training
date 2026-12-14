@@ -1,0 +1,97 @@
+import {test,expect} from '@playwright/test';
+import {puzzles,rabbits} from '../scripts/audit-puzzles.mjs';
+import {offlineProxy} from './offline-proxy.js';
+const idx=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
+async function press(locator,testInfo){if(testInfo.project.use.hasTouch)await locator.tap();else await locator.click()}
+async function move(page,uci,game,info){
+  const square=s=>page.locator(game==='rabbit'?`[data-s="${s}"]`:`.square[data-i="${idx(s)}"]`);
+  await press(square(uci.slice(0,2)),info);await press(square(uci.slice(2,4)),info);
+  if(uci[4]&&game==='lab')await press(page.locator('#promoRow button').nth(['q','r','b','n'].indexOf(uci[4])),info);
+}
+async function jump(page,game,n,info){await page.locator(game==='rabbit'?'#number':'#jump').fill(String(n));await press(page.locator(game==='rabbit'?'#go':'#jumpForm button'),info)}
+async function layout(page){
+  const box=await page.locator('.board').boundingBox();expect(box.width).toBeGreaterThan(150);expect(Math.abs(box.width-box.height)).toBeLessThan(2);
+  expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width+1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(await page.locator('html').getAttribute('dir')).toBe('rtl');
+}
+test.beforeEach(async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));page.__errors=errors;
+});
+test.afterEach(async({page})=>{expect(page.__errors).toEqual([])});
+
+test('rabbit: touch moves, hints, celebration, navigation and saved completion',async({page},info)=>{
+  await page.goto('ruti-rabbit-chess.html');await expect(page.locator('.sq')).toHaveCount(64);await layout(page);
+  await expect.poll(()=>page.locator('.sq img').evaluateAll(imgs=>imgs.every(i=>i.complete&&i.naturalWidth>0))).toBe(true);
+  await press(page.locator('#hint'),info);await press(page.locator('#hint'),info);await expect(page.locator('.sq.hint')).toHaveCount(1);
+  await press(page.locator('#hint'),info);await expect(page.locator('.sq.hint')).toHaveCount(2);
+  await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await expect(page.locator('#score')).toContainText('1');
+  expect(await page.locator('.bunnies img').first().evaluate(e=>getComputedStyle(e).animationName)).toBe('hop');
+  await page.reload();await expect(page.locator('#score')).toContainText('1');
+  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('rabbitChess'))).done).toContain(0);
+  await press(page.locator('#next'),info);await expect(page.locator('#number')).toHaveValue('2');await press(page.locator('#prev'),info);await expect(page.locator('#number')).toHaveValue('1');
+  await page.locator('#level').selectOption('5');await expect(page.locator('#number')).toHaveValue('14');
+  await jump(page,'rabbit',14,info);await move(page,'a2a7','rabbit',info);await expect(page.locator('[data-s="g8"] img')).toBeVisible();await move(page,'b1b8','rabbit',info);await expect(page.locator('#party')).toBeVisible();
+});
+
+test('lab: solve, refresh progress, hints, flip, filters and solution review',async({page},info)=>{
+  await page.goto('chess-lab.html');await expect(page.locator('.square')).toHaveCount(64);await expect(page.locator('.piece')).toHaveCount(8);await layout(page);
+  await move(page,'f5h5','lab',info);await expect(page.locator('#message')).toContainText('פתרון נכון');await expect(page.locator('#solvedCount')).toHaveText('1');
+  await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
+  const data=JSON.parse(await page.evaluate(()=>localStorage.getItem('chesslab-v1')));expect(data.records['1'].solved).toBe(true);
+  if(!info.project.use.hasTouch){await page.locator('.square[data-i="29"]').dragTo(page.locator('.square[data-i="31"]'));await expect(page.locator('#message')).toContainText('פתרון נכון');await press(page.locator('#restart'),info)}
+  await page.locator('#showMoves').check();await press(page.locator('.square[data-i="29"]'),info);await expect(page.locator('.dest').first()).toBeVisible();
+  const before=await page.locator('.square').first().getAttribute('data-i');await press(page.locator('#flip'),info);expect(await page.locator('.square').first().getAttribute('data-i')).not.toBe(before);
+  await jump(page,'lab',2,info);await press(page.locator('#hint'),info);await expect(page.locator('.square.hint')).toHaveCount(1);await expect(page.locator('#message')).toContainText('רמז');
+  await press(page.locator('#reveal'),info);await expect(page.locator('#review')).toBeVisible();await press(page.locator('#revNext'),info);await expect(page.locator('#boardStatus')).toContainText('ניתוח');
+  await page.locator('#levelFilter').selectOption('4');await expect(page.locator('#levelLabel')).toContainText('רמה 4');
+  await page.locator('#themeFilter').selectOption('mate3');await expect(page.locator('#task')).toContainText('בשלושה');
+  await press(page.locator('.nextBtn:visible'),info);await expect(page.locator('.square')).toHaveCount(64);
+});
+
+test('rotate in place without losing board selection or progress',async({page},info)=>{
+  for(const game of ['rabbit','lab']){
+    await page.goto(game==='rabbit'?'ruti-rabbit-chess.html':'chess-lab.html');
+    const square=page.locator(game==='rabbit'?'[data-s="d2"]':'.square[data-i="29"]');await press(square,info);
+    const old=page.viewportSize();await page.setViewportSize({width:old.height,height:old.width});await layout(page);
+    await expect(page.locator(game==='rabbit'?'.sq.selected':'.square.selected')).toHaveCount(1);
+    await page.setViewportSize(old);
+  }
+});
+
+test('invalid saved JSON and unexpected stored types cannot blank either board',async({page})=>{
+  await page.goto('./');
+  for(const [rabbit,lab] of [[null,{records:{1:null},current:0.5}],[{done:7,idx:0.5},{records:[],current:-5}],[{done:[null,0,999],idx:'bad'},{records:{1:'bad'},streak:'bad'}]]){
+    await page.evaluate(({rabbit,lab})=>{localStorage.setItem('rabbitChess',JSON.stringify(rabbit));localStorage.setItem('chesslab-v1',JSON.stringify(lab))},{rabbit,lab});
+    await page.goto('ruti-rabbit-chess.html');await expect(page.locator('.sq')).toHaveCount(64);await expect(page.locator('.sq img')).toHaveCount(4);
+    await page.goto('chess-lab.html');await expect(page.locator('.piece')).toHaveCount(8);
+  }
+});
+
+test('PWA manifests, icons, offline direct navigation and saved moves',async({browser,contextOptions},info)=>{
+  const proxy=info.project.use.browserName==='webkit'?await offlineProxy():null;
+  const context=await browser.newContext({...contextOptions,...(proxy?{proxy:{server:proxy.server}}:{})});
+  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+  await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))});
+  const report=await page.evaluate(async()=>{const result=[];for(const name of ['club','rabbit','lab']){const m=await(await fetch(name+'.webmanifest')).json();const icons=[];for(const icon of m.icons)icons.push((await fetch(icon.src)).status);result.push({display:m.display,start:m.start_url,dir:m.dir,icons})}return result});
+  for(const m of report){expect(m.display).toBe('standalone');expect(m.dir).toBe('rtl');expect(m.icons).toEqual([200,200])}
+  if(proxy)proxy.block();else await context.setOffline(true);
+  await page.goto('ruti-rabbit-chess.html?offline-test');await expect(page.locator('.sq')).toHaveCount(64);await move(page,'d2d5','rabbit',info);await expect(page.locator('#party')).toBeVisible();await page.reload();await expect(page.locator('#score')).toContainText('1');
+  await page.goto('chess-lab.html?offline-test');await expect(page.locator('.piece')).toHaveCount(8);await move(page,'f5h5','lab',info);await expect(page.locator('#solvedCount')).toHaveText('1');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');
+  await page.goto('./');await expect(page.locator('a.game')).toHaveCount(2);
+  if(proxy)expect(proxy.blockedRequests).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+  }finally{await context.close();if(proxy)await proxy.close()}
+});
+
+test('all 83 lab puzzles and all 14 rabbit puzzles solve through board controls',async({page},info)=>{
+  test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(300000);
+  await page.goto('chess-lab.html');
+  for(const p of puzzles){await jump(page,'lab',p.id,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון')}
+  await expect(page.locator('#solvedCount')).toHaveText('83');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('83');
+  await page.goto('ruti-rabbit-chess.html');
+  for(let i=0;i<rabbits.length;i++){if(i)await press(page.locator('#close'),info);await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
+  await expect(page.locator('#score')).toContainText('14');await page.reload();await expect(page.locator('#score')).toContainText('14');
+});

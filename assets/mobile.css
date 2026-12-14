@@ -1,0 +1,44 @@
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.site-nav{max-width:1300px;margin:auto;padding:8px 18px;font-size:14px}
+.site-nav a{color:inherit;text-underline-offset:3px;display:inline-block;padding:5px}
+button,input,select{font-size:16px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ad7b19;outline-offset:2px}
+.offline-note{padding:18px;text-align:center}
+.rabbit-game main{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,310px);gap:18px}
+.rabbit-game .board{width:100%;max-width:650px;justify-self:center}
+.rabbit-game .panel{width:100%;min-width:0}
+.rabbit-game .nav{min-width:0}
+.rabbit-game .panel button,.rabbit-game .panel input,.rabbit-game select{min-height:44px}
+.rabbit-game header{gap:10px;flex-wrap:wrap}
+.rabbit-game .partycard{max-height:90vh;overflow:auto}
+.rabbit-game .partycard button{min-height:44px;margin-top:8px}
+.lab-game main{grid-template-columns:minmax(260px,1fr) minmax(0,1.43fr)}
+.lab-game .side,.lab-game .card{min-width:0}
+.lab-game .board{font-size:clamp(21px,7.5vw,64px)}
+.lab-game .square{font-size:inherit}
+@supports(font-size:1cqw){.lab-game .square{font-size:10.2cqw}}
+@media(max-width:900px) and (orientation:portrait){
+  .rabbit-game main{display:flex;flex-direction:column;padding:4px 8px}
+  .rabbit-game .board{width:min(100%,60vh,650px)}
+  .rabbit-game .panel{width:100%;max-width:650px;padding:12px;gap:8px}
+  .rabbit-game #task{font-size:20px;min-height:0}
+}
+@media(orientation:landscape) and (max-height:600px){
+  .site-nav{padding:2px 12px}
+  .rabbit-game main{grid-template-columns:minmax(0,1fr) minmax(250px,310px);padding:4px 12px;align-items:start}
+  .rabbit-game .board{width:min(100%,calc(100vh - 90px))}
+  .rabbit-game .panel{padding:10px;gap:6px}
+  .rabbit-game #task{font-size:17px;min-height:0}
+  .rabbit-game #feedback{min-height:36px}
+  .rabbit-game header{padding:4px 12px}
+  .lab-game header{padding:6px 12px}
+  .lab-game main{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1fr);gap:12px;padding:0 12px 12px}
+  .lab-game .side{display:grid}
+  .lab-game .board-area{width:100%;max-width:calc(100vh - 120px);justify-self:center;position:sticky;top:8px}
+  .lab-game .task-card{order:0}
+  .lab-game .desktopNav{display:flex}
+  .lab-game .mobileNav{display:none}
+  .lab-game .task{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}

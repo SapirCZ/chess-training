@@ -1,0 +1,54 @@
+[
+  {
+    "path": "assets/rabbit/board.png",
+    "sha256": "d9ff062b42b586d443bd13fd17785af6de7cb004d1327aa080ad25bce04eddb8"
+  },
+  {
+    "path": "assets/rabbit/wk.png",
+    "sha256": "1da7c9209261ee2f6bd436d744df5949218ea4aeb9a2d79d3bf0c612f583e18a"
+  },
+  {
+    "path": "assets/rabbit/wq.png",
+    "sha256": "2c3fdd32dc69454d27a1394d8f74a0ba0b19ee56014d30370d1be2a35856e0c8"
+  },
+  {
+    "path": "assets/rabbit/wr.png",
+    "sha256": "6bbef4d7b3a2e5c22a2c6b59d8f9d0631a6633c89aa4f7635de7b16f2be81003"
+  },
+  {
+    "path": "assets/rabbit/wn.png",
+    "sha256": "e5c97859369014e2bd5e97449939f64a2e5093ed2179aecf427eedad0b55c51b"
+  },
+  {
+    "path": "assets/rabbit/wb.png",
+    "sha256": "ea39e531d8304a10a4dda82483ea08aba5f756aa3e69b871d6fb40e5ad2f3633"
+  },
+  {
+    "path": "assets/rabbit/wp.png",
+    "sha256": "b558cb47042c5257c36c4f818d23afb814e8c24688084b9b71f4c6288d3b2638"
+  },
+  {
+    "path": "assets/rabbit/bk.png",
+    "sha256": "3dc483a58beaad8b70b0a257f5b4395c42f8826fd9a670e09b398aeceff9b163"
+  },
+  {
+    "path": "assets/rabbit/bq.png",
+    "sha256": "76479f22e9d8ef8d2b34ee29c35d7198f07867f56b9403ae81851bafbdf13900"
+  },
+  {
+    "path": "assets/rabbit/br.png",
+    "sha256": "4f6116a76444702dee020c3851ba1d15514ac3193d2351ffe3d75deacbeddd1f"
+  },
+  {
+    "path": "assets/rabbit/bn.png",
+    "sha256": "95ea8ddb1549542fffed776bcdb30320460c749bd8047a99e5a0674212d8fdce"
+  },
+  {
+    "path": "assets/rabbit/bb.png",
+    "sha256": "dc84fe9c6409890b0ea31931f6f10301f483bb8ceb8e4891ad270d69138f3cf8"
+  },
+  {
+    "path": "assets/rabbit/bp.png",
+    "sha256": "6b9634bdd23cac3bcdb260987e170cbcec8a873044671eafbb830dfb63638011"
+  }
+]

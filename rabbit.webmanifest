@@ -1,0 +1,37 @@
+{
+  "id": "./rabbit",
+  "name": "ממלכת השחמט של רותי",
+  "short_name": "ארנבוני שחמט",
+  "description": "אימון שחמט בעברית — חידות, רמזים ושמירת התקדמות",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./ruti-rabbit-chess.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f9edf8",
+  "theme_color": "#f9edf8",
+  "icons": [
+    {
+      "src": "assets/icons/rabbit-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/rabbit-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "ממלכת הארנבונים",
+      "url": "./ruti-rabbit-chess.html"
+    },
+    {
+      "name": "Chess Lab",
+      "url": "./chess-lab.html"
+    }
+  ]
+}

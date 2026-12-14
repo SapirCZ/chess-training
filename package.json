@@ -1,0 +1,16 @@
+{
+  "name": "chess-training",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "playwright test",
+    "test:live": "PLAYWRIGHT_BASE_URL=https://sapircz.github.io/chess-training/ playwright test",
+    "audit:puzzles": "node scripts/audit-puzzles.mjs",
+    "clean": "node scripts/cleanup.mjs --dry-run"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}
