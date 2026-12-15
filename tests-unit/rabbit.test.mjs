@@ -5,8 +5,8 @@ import vm from 'node:vm';
 const context={window:{}};
 for(const file of ['rabbit-rules.js','rabbit-opponent.js','rabbit-puzzles.js'])vm.runInNewContext(fs.readFileSync(new URL('../assets/'+file,import.meta.url),'utf8'),context);
 const C=context.window.RabbitRules,O=context.window.RabbitOpponent,puzzles=context.window.RabbitPuzzles;
-test('232 unique, ordered elementary lessons; original IDs and data preserved',()=>{
-  assert.equal(puzzles.length,232);assert.equal(new Set(puzzles.map(p=>p.id)).size,232);assert.equal(new Set(puzzles.map(p=>p.fen)).size,232);
+test('432 unique, ordered elementary lessons; original IDs and data preserved',()=>{
+  assert.equal(puzzles.length,432);assert.equal(new Set(puzzles.map(p=>p.id)).size,432);assert.equal(new Set(puzzles.map(p=>p.fen)).size,432);
   const original=JSON.parse(fs.readFileSync(new URL('../assets/rabbit-original.json',import.meta.url)));
   original.forEach((p,id)=>{const actual=puzzles.find(p=>p.id===id);for(const [key,value]of Object.entries(p))assert.equal(JSON.stringify(actual[key]),JSON.stringify(value))});
   for(let i=0;i<puzzles.length;i++){
@@ -58,5 +58,30 @@ test('two different pieces, forced reply, check with a legal escape',()=>{
     assert.notEqual(after.b[check.i],start.b[take.i]);
     const end=C.play(after,check);
     assert.ok(C.check(end)&&C.legal(end).some(m=>C.sq(m.j)===p.escape));
+  }
+});
+
+test('advanced checks have one valid choice per turn and one non-capturing escape',()=>{
+  for(const [i,pattern] of ['01','010','012','0120'].entries()){
+    const group=puzzles.filter(p=>p.level===7+i);
+    assert.equal(group.length,50);
+    for(const p of group){
+      let s=C.parse(p.fen);const used=[];
+      assert.equal(p.moves.length,pattern.length*2-1);
+      for(let n=0;n<pattern.length;n++){
+        const valid=C.legal(s).filter(m=>{
+          if(used[pattern[n]]?used[pattern[n]]!==s.b[m.i]:used.includes(s.b[m.i]))return false;
+          const t=C.play(s,m),rs=C.legal(t);
+          return C.check(t)&&rs.length===1&&!t.b[rs[0].j];
+        });
+        assert.equal(valid.length,1);
+        const m=valid[0];assert.equal(C.uci(m),p.moves[n*2]);
+        used[pattern[n]]=s.b[m.i];assert.ok(p.hints[n]);
+        const t=C.play(s,m),reply=C.legal(t)[0];
+        if(n===pattern.length-1)assert.equal(C.sq(reply.j),p.escape);
+        else assert.equal(C.uci(reply),p.moves[n*2+1]);
+        s=C.play(t,reply);
+      }
+    }
   }
 });

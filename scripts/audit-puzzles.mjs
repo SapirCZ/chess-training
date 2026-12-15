@@ -9,7 +9,7 @@ const rabbitContext={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../a
 export const rabbits=Array.from(rabbitContext.window.RabbitPuzzles);
 const core=lab.slice(lab.indexOf('const Chess='),lab.indexOf('const PUZZLES='));
 export const Chess=vm.runInNewContext(core+';Chess',{});
-assert.equal(puzzles.length,83);assert.equal(rabbits.length,232);assert.equal(new Set(rabbits.map(p=>p.fen)).size,232);
+assert.equal(puzzles.length,83);assert.equal(rabbits.length,432);assert.equal(new Set(rabbits.map(p=>p.fen)).size,432);
 for(const p of [...puzzles,...rabbits]){
   let state=Chess.parse(p.fen);
   for(const line of p.lines||(p.accept?p.accept.map(u=>[u]):[p.moves])){
@@ -21,4 +21,4 @@ for(const p of [...puzzles,...rabbits]){
 for(const art of JSON.parse(fs.readFileSync(new URL('../assets/original-artwork.json',import.meta.url)))){
   assert.equal(createHash('sha256').update(fs.readFileSync(new URL('../'+art.path,import.meta.url))).digest('hex'),art.sha256);
 }
-console.log('PASS: 83 Chess Lab puzzles, 232 rabbit puzzles, all supplied moves legal, all final mates verified, 13 original images intact.');
+console.log('PASS: 83 Chess Lab puzzles, 432 rabbit puzzles, all supplied moves legal, all final mates verified, 13 original images intact.');

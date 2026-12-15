@@ -3,7 +3,7 @@
 Two Hebrew, right-to-left chess trainers, published as a static HTTPS website:
 
 - [Choose a game](https://sapircz.github.io/chess-training/)
-- [Ruti's Rabbit Chess · ממלכת הארנבונים](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html) — 232 child-friendly puzzles, the original custom rabbit artwork, and a complete easy game against the computer.
+- [Ruti's Rabbit Chess · ממלכת הארנבונים](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html) — 432 child-friendly puzzles, the original custom rabbit artwork, and a complete easy game against the computer.
 - [Chess Lab](https://sapircz.github.io/chess-training/chess-lab.html) — 55 mate puzzles in three progressive stages; the original 83-puzzle dataset is retained unchanged in the source.
 
 Tap a piece and then its destination. Chess Lab also supports mouse dragging on desktop. No account, backend, analytics, remote fonts, CDN or runtime package downloads are required. Progress stays on the device; it is never uploaded.
@@ -20,7 +20,7 @@ In Chess Lab, solve a puzzle or press **פתרון**, then select **למה זה 
 
 The explanation is computed from the actual board and legal replies, including alternative accepted mate lines, instead of using the same generic sentence for every puzzle. Captures are simulated before square safety is assessed, so revealed rook/bishop attacks and protected checking pieces are explained correctly. Pinned pieces still protect squares against the opposing king, and en passant defenses are handled. The definitions follow [FIDE Laws of Chess, articles 3.1.3, 5.1.1 and 5.2.1](https://handbook.fide.com/chapter/E012023). The original 83 puzzle objects, IDs and saved progress format are unchanged; only the 55 mate puzzles appear in the active course. Explanations work offline with the installed site.
 
-`npm run test:teaching` checks eighteen rule, geometry, opponent and corpus cases; the publication workflow runs these tests in addition to the browser suite.
+`npm run test:teaching` checks nineteen rule, geometry, opponent and corpus cases; the publication workflow runs these tests in addition to the browser suite.
 
 ## Visual mate demonstration and Hebrew copy
 
@@ -32,7 +32,11 @@ The reported puzzle 13 is checkmate because its **white pawn on f6 controls g7**
 
 ## Rabbit lessons and a gentle complete game
 
-The rabbit app has **232 puzzles**. [Open the first unfinished check lesson](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html?practice=check) or choose **שח בשני כלים** for lessons 215–232. Capture the knight, wait for the forced king move and check with a different piece. The final board shows one legal escape in blue. Each step has its own hints. The starting positions in `scripts/rabbit-checks.json` are validated by the generator.
+The rabbit app has **432 puzzles**. [Resume the advanced check series](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html?practice=chains). Lessons 233–282 use two different pieces. Lessons 283–332 return to the first piece for a third check. Lessons 333–382 use three different pieces. Lessons 383–432 add a fourth check with the first piece. Each check allows just one legal king move, without capturing. Progress resumes at the next turn after a refresh. Restart clears the current attempt.
+
+The deterministic search in `node scripts/find-chains.mjs` can recreate the fixed list in `scripts/chains.json`. Run `npm run generate:rabbit` to validate the unique move at each step and rebuild the lessons. Preserve the order to retain progress IDs.
+
+ [Open the first unfinished check lesson](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html?practice=check) or choose **שח בשני כלים** for lessons 215–232. Capture the knight, wait for the forced king move and check with a different piece. The final board shows one legal escape in blue. Each step has its own hints. The starting positions in `scripts/rabbit-checks.json` are validated by the generator.
 
 The first 214 puzzles include the 14 existing lessons and 200 additional distinct boards. The added set contains 120 basic movement/capture lessons (20 for each piece), 60 safe captures (10 for each piece), and 20 simple queen-and-king mate-in-one lessons. The first 214 lessons are grouped by stage: 126 movement, 63 captures/protection, 22 mate-in-one, two double-attack lessons and one mate-in-two. Every solution is legally checked; all accepted alternatives in the new mate lessons are verified. These are intentionally simple teaching positions, rather than fragments of a random full game.
 
@@ -94,7 +98,7 @@ npm run test:live
 
 For a fork or custom deployment, set `PLAYWRIGHT_BASE_URL` to its full URL, ending in `/`, and run `npm test`.
 
-The suite checks both browser engines at desktop, iPhone portrait/landscape, iPad portrait/landscape and Android tablet portrait/landscape dimensions. It exercises real board taps/clicks, navigation, hints, solution review, automatic replies, celebrations, refresh persistence, invalid stored data, rotation, manifest/icon loading and offline navigation. For WebKit offline tests, a temporary local forwarding proxy disconnects the network after installation, avoiding [Playwright issue #42775](https://github.com/microsoft/playwright/issues/42775); Chromium uses normal offline emulation. The entire active 55-mate + 232-rabbit puzzle corpus is solved through board controls once per engine on the desktop configuration. Reports are written to `generated/test-results/results.json`; CI retains reports and any failure traces for seven days. See [VALIDATION.md](VALIDATION.md) for deployment verification results.
+The suite checks both browser engines at desktop, iPhone portrait/landscape, iPad portrait/landscape and Android tablet portrait/landscape dimensions. It exercises real board taps/clicks, navigation, hints, solution review, automatic replies, celebrations, refresh persistence, invalid stored data, rotation, manifest/icon loading and offline navigation. For WebKit offline tests, a temporary local forwarding proxy disconnects the network after installation, avoiding [Playwright issue #42775](https://github.com/microsoft/playwright/issues/42775); Chromium uses normal offline emulation. The entire active 55-mate + 432-rabbit puzzle corpus is solved through board controls once per engine on the desktop configuration. Reports are written to `generated/test-results/results.json`; CI retains reports and any failure traces for seven days. See [VALIDATION.md](VALIDATION.md) for deployment verification results.
 
 ## Files and maintenance
 

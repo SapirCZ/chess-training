@@ -128,7 +128,7 @@ test('puzzle 13 renders a white pawn and visually explains why g7 is unsafe',asy
   await page.reload();await expect(page.locator('#solvedCount')).toHaveText('1');await expect(white.locator('svg')).toHaveAttribute('data-side','w');await expect(white.locator('svg g')).toHaveAttribute('fill','#fffaf0');
 });
 
-test('all 55 mate puzzles and all 232 rabbit puzzles solve through board controls',async({page},info)=>{
+test('all 55 mate puzzles and all 432 rabbit puzzles solve through board controls',async({page},info)=>{
   test.skip(!info.project.name.endsWith('-desktop'),'Full puzzle corpus is exercised once per browser engine.');test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});
   // Exhaustive rule/navigation coverage uses the supported illustrated renderer.
   // Dedicated 3D cases separately audit every projected target and actual hopping.
@@ -137,8 +137,24 @@ test('all 55 mate puzzles and all 232 rabbit puzzles solve through board control
   for(let i=0;i<activePuzzles.length;i++){const p=activePuzzles[i];await jump(page,'lab',i+1,info);const line=p.lines[0];for(let n=0;n<line.length;n+=2){await expect(page.locator('#boardStatus')).not.toHaveText('מהלך היריב…');await move(page,line[n],'lab',info)}await expect(page.locator('#message')).toContainText('פתרון נכון');await expect(page.locator('#positionExplanation')).toHaveAttribute('data-status','checkmate')}
   await expect(page.locator('#solvedCount')).toHaveText('55');await page.reload();await expect(page.locator('#solvedCount')).toHaveText('55');
   await page.goto('ruti-rabbit-chess.html');
-  for(let i=0;i<rabbits.length;i++){await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
-  await expect(page.locator('#score')).toContainText('232');await page.reload();await expect(page.locator('#score')).toContainText('232');
+  for(let i=0;i<232;i++){await jump(page,'rabbit',i+1,info);const p=rabbits[i];for(let n=0;n<p.moves.length;n+=2){if(n)await expect(page.locator('#feedback')).not.toContainText('תור הארנבונים');await move(page,p.moves[n],'rabbit',info)}await expect(page.locator('#party')).toBeVisible()}
+  // Exercise all extended sequences through the actual DOM buttons without
+  // thousands of separate browser protocol calls. Touch cases run below.
+  await page.evaluate(async()=>{
+    const el=id=>document.getElementById(id);
+    for(const [i,p] of window.RabbitPuzzles.entries()){
+      if(!p.pattern)continue;
+      el('number').value=i+1;el('go').click();
+      for(let n=0;n<p.moves.length;n+=2){
+        const u=p.moves[n];
+        for(const sq of [u.slice(0,2),u.slice(2)])document.querySelector('[data-s='+sq+']').click();
+        for(let tries=0;tries<100&&el('feedback').textContent.includes('תור הארנבונים');tries++)await new Promise(r=>setTimeout(r,5));
+        await new Promise(r=>setTimeout(r,0));
+      }
+      if(el('party').hidden||document.querySelector('.sq.escape')?.dataset.s!==p.escape)throw Error('Failed lesson '+(i+1));
+    }
+  });
+  await expect(page.locator('#score')).toContainText('432');await page.reload();await expect(page.locator('#score')).toContainText('432');
 });
 
 test('lab explains mate, escape squares, final position and the difference from check',async({page},info)=>{
@@ -208,4 +224,22 @@ test('rabbit: two pieces give check and show an escape after reload',async({page
   await page.goto('ruti-rabbit-chess.html?practice=check');await expect(page.locator('#number')).toHaveValue('216');
   await page.reload();await expect(page.locator('#number')).toHaveValue('216');
   await expect(page.locator('.sq.escape')).toHaveCount(0);
+});
+
+test('rabbit: advanced checks resume, four checks with separate hints and escape',async({page},info)=>{
+  test.setTimeout(120000);
+  await page.goto('ruti-rabbit-chess.html?practice=chains');
+  await expect(page.locator('#number')).toHaveValue('233');
+  await page.locator('#level').selectOption('10');
+  const p=rabbits[382];
+  for(let i=0;i<4;i++){
+    await expect(page.locator('#feedback')).toContainText('שח '+(i+1)+' מתוך 4');
+    await press(page.locator('#hint'),info);
+    await expect(page.locator('#feedback')).toHaveText(p.hints[i]);
+    await move(page,p.moves[i*2],'rabbit',info);
+    if(i===1){await expect(page.locator('#feedback')).toContainText('שח 3');await page.reload()}
+  }
+  await expect(page.locator('#party')).toBeVisible();await page.reload();
+  await expect(page.locator('.sq.escape')).toHaveAttribute('data-s',p.escape);
+  await expect(page.locator('#score')).toContainText('1');
 });
