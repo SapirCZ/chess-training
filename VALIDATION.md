@@ -1,48 +1,34 @@
-# Validation — 14 December 2026
+# Woodland chess verification · 15 December 2026
 
-Published application: **https://sapircz.github.io/chess-training/**.
+[Open Rabbit Chess](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html) · [GitHub Pages workflow](https://github.com/SapirCZ/chess-training/actions/runs/49494534039)
 
-- [3D build, test and deployment workflow](https://github.com/SapirCZ/chess-training/actions/runs/49349909302)
-- Runtime commit: `6a22d5e02d9befe3985e3532f2def544e8380b01`.
-- CI isolation: `ba1bea8aa93f28d4fa13e1a9d4bf71d5b032e1dc`.
-- Browser-fixture correction: `f3dc85885d00a18707379b9a752b61cb0416844c`.
-- Cache: `chess-training-ad2afbd725e75add`.
+This update changes the rabbit game's scene, controls and appearance. The chess rules and puzzle data are unchanged. The adult course still has 55 playable mate exercises with the original 83 source records preserved.
+
+- Source revision `5eed643d2819fe8eea64e6a0bd9a9cc6af3422ef`
+- Offline cache `chess-training-945e90524aa7cf4f`
+- Previous production revision `ac8ea8dcba57b3eac7e2dd2e14fbd3346a4b9e76`
+
+## Results
 
 | Check | Result |
 | --- | --- |
-| GitHub Actions matrix | 186 passed; 24 intentional repeated-corpus/projection skips; all 14 browser/viewport jobs and deployment succeeded |
-| Rule, geometry and corpus unit tests | 17 passed |
-| Final local checks | 12 serialized Chromium/WebKit interaction cases and 10 targeted delayed-frame/projection cases passed |
-| Published site | 24 passed on the actual HTTPS site in Chromium desktop and WebKit desktop/iPhone portrait/iPad landscape; all four 3D cases used real WebGL |
-| Projected touch targets | All 214 rabbit positions and 216 supplied moves checked; no source/destination occlusion at the selected camera angle |
-| Deployed artifact | All 43 runtime URLs returned HTTP 200 and matched the tested build byte for byte |
-| Original inputs | Original ZIP retained privately; all 13 rabbit PNG hashes unchanged; all 83 original adult puzzle objects retained |
+| Rules, model geometry, explanations and corpus | 17 unit tests passed. All 214 rabbit lessons, 83 adult records and 13 original PNGs passed the audit. |
+| Local play | Seven passes across Chromium desktop and iPhone WebKit in both orientations. The two duplicate mobile geometry sweeps were skipped. |
+| Update while playing | Both Chromium and iPhone WebKit preserved a selected rook in the previous version, completed the puzzle after the new worker activated, then restored the solved position, score and review in the woodland scene after refresh. |
+| Browser matrix | 186 passed across 14 browser/viewport combinations. All 24 skips were duplicates of the two desktop sweeps. GitHub Pages deployment succeeded. |
+| Published games | Nine passes on the live HTTPS site in desktop Chromium, iPhone portrait WebKit and iPad landscape WebKit. All three 3D checks used WebGL. Puzzle navigation, touch moves, hops, saved reviews, computer replies and offline play passed. |
+| Public files | All 49 runtime files returned HTTP 200 and matched the tested build byte for byte, including the service worker, art and fonts. |
 
-The rabbit board now has real WebGL geometry: a raised board with the original floral frame, plus sculpted rabbits with bodies, paws, ears, faces and role-specific headgear. The circular display medallions have been removed. Editable model and renderer recipes are in `src/rabbit-models.js` and `src/rabbit-scene.js`. The pinned Three.js renderer is bundled locally during the build, uses a content-hashed URL and is included in the offline cache. Its MIT notice is published in `assets/third-party.txt`; no runtime CDN or remote model service is used.
+The published scene was also inspected in WebKit screenshots of a puzzle and a full 32-piece game at both desktop and phone sizes. Both used WebGL.
 
-Real WebGL rendering and actual canvas pixels were checked locally in Chromium and iPhone WebKit emulation. Tests verify projected square controls, raised-piece picking, an airborne path rather than an instant relocation, both human and computer hops, castling's two moving pieces, captures, en passant, promotion, undo during a hop, rotation, and reduced-motion preferences. A camera comparison checked every supplied puzzle source and destination; the final view avoids neighboring-piece occlusion. The complete corpus is exercised through the supported illustrated renderer with reduced motion. A separate mesh/camera audit checks all 214 positions without redundant GPU draws; dedicated cases inspect real pixels and the animations.
+## What was checked
 
-Correct puzzle moves and full-game moves are saved before the visual hop completes. Refreshing during a successful hop restores the solved review. Navigation, restart and undo cancel obsolete motion and reply timers. Losing the WebGL context mid-hop finishes the already-committed move and switches to the playable illustrated board; tests verify that the computer turn still completes. A separately forced no-WebGL case verifies the initial fallback, also without medallions.
+The full browser matrix covers Chromium and WebKit at desktop (1440 × 1000), phone (390 × 844), iPad (768 × 1024) and Android tablet (800 × 1280) sizes. Each mobile size runs in both orientations. Every browser/viewport pair runs on its own runner, with tasks executed serially within that runner.
 
-The animation starts its clock on the first rendered frame and guards startup time steps until an airborne frame is visible. A regression test deliberately delays the first frame by 750 ms while preserving the same airborne-height assertion. This prevents mobile scrolling or shader startup from skipping directly to the landing position.
+The interaction tests exercise puzzle selection, hints, moves, the explanation after solving, switching modes, a computer reply, resume, undo, promotion, castling, en passant, checkmate, reduced motion, orientation changes and offline navigation. Puzzle 13 in the adult course still shows the white pawn on f6 guarding g7.
 
-CI isolates all 14 browser/viewport pairs and serializes cases within each runner, avoiding software-GPU contention. DOM/network/source traces and failure screenshots remain enabled; continuous trace screenshots are disabled. Special-move fixtures leave the preceding game before writing saved state, preventing its pending computer reply from overwriting the fixture. Earlier diagnostic reports and traces remain private.
+The desktop suites solve all 214 rabbit puzzles and all 55 active adult exercises through their board controls. The exhaustive rabbit playthrough uses the illustrated fallback with reduced motion. A separate 3D sweep checks source and destination hit testing against the actual meshes and camera for the 216 supplied rabbit moves. Only the repeated mobile copies of those two exhaustive checks are skipped.
 
-The installation-upgrade test passed in Chromium and iPhone WebKit: an already-open illustrated page kept its selected rook while the new worker activated, remained solvable, and restored its completed review in the new WebGL scene after refresh. The worker never forces an active page to reload. Existing rabbit lesson IDs, completion records and full-game replay keys remain compatible.
+The dedicated 3D tests inspect canvas pixels, decode the meadow and guide illustrations and check the Hebrew typeface. They verify a visible airborne frame even after a deliberately delayed first paint and check both players' hops. Switching away from a hop cancels stale work. A lost graphics context switches to the playable illustrated board. The special-move test verifies that both pieces move when castling.
 
-The full CI matrix includes Chromium and WebKit at these sizes:
-
-| Viewport | Dimensions |
-| --- | --- |
-| Desktop | 1440 × 1000 |
-| iPhone portrait / landscape | 390 × 844 / 844 × 390 |
-| iPad portrait / landscape | 768 × 1024 / 1024 × 768 |
-| Android tablet portrait / landscape | 800 × 1280 / 1280 × 800 |
-
-The desktop corpus cases solve all 55 active adult mate puzzles and all 214 rabbit puzzles through board controls once per engine. Repeated mobile corpus cases are deliberately skipped; every mobile configuration runs its own interaction, animation, progress, rotation and offline cases. The 3D cases record the renderer used: WebGL is required when the browser exposes WebGL 2; graphics-disabled runners exercise the illustrated fallback. WebKit's offline tests disconnect a temporary forwarding proxy to avoid [Playwright issue #42775](https://github.com/microsoft/playwright/issues/42775).
-
-The adult course remains mate in one → two → three (15, 25 and 15 lessons), with original record IDs preserved. Its pawn SVGs and visual mate explanations are unchanged. In the reported adult puzzle 13, the white pawn on f6 controls g7; that position and its diagram remain covered by regression tests.
-
-Physical phones/tablets and the operating system's home-screen installation UI were not directly tested. Current Safari and Chrome are the baseline; older releases are not certified. Full 3D requires WebGL 2; a playable illustrated fallback is supplied when graphics acceleration is unavailable. Progress remains local to the browser or installed app, without synchronization. See [README](README.md) for installation, maintenance, dependency versions, offline behavior and storage limits.
-
-Scoped cleanup removed only task-owned browser downloads, preview staging and superseded unvalidated build copies after validation and open-file guards. The original inputs, editable sources, current artifact, previous validated production artifact/commit and diagnostic evidence remain. Installed project dependencies (about 52 MiB) are retained for maintenance. The measured free-space increase during cleanup was 956,747,776 bytes; OS swap and shared caches were untouched. A final HTTPS check after cleanup returned 200 for the landing page, both games and the byte-matching service worker.
+The mobile checks use browser emulation. No physical phones, tablets or system home-screen installation screens were exercised. The 3D view needs WebGL 2. Saved progress stays in the current browser or installed app. See [README](README.md) for build, maintenance and installation instructions.
