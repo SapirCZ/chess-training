@@ -26,7 +26,13 @@
   <button id="gameTab" aria-pressed="false"><svg><use href="#chess"/></svg>משחק מול המחשב</button>
 </div>
 <main>
+  <div class="stage">
   <div class="board"><div class="squares" id="grid" role="group" aria-label="לוח שחמט"></div></div>
+  <div class="views" hidden>
+    <button id="galleryOpen"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>הכלים מקרוב</button>
+    <button id="angle"><svg viewBox="0 0 24 24"><path d="M2 14 12 9l10 5-10 5zM4 7l8-4 8 4"/></svg><span>מבט מלמעלה</span></button>
+  </div>
+  </div>
   <div class="book">
     <img class="guide" src="assets/glade/guide.webp" alt="" width="120" height="120">
     <section class="panel" id="puzzlesPanel">
@@ -64,6 +70,19 @@
     </section>
   </div>
 </main>
+<dialog id="gallery" aria-labelledby="toyTitle">
+  <div class="gallery-head">
+    <button id="galleryClose" aria-label="סגירה">×</button>
+    <h2 id="toyTitle"></h2>
+    <button id="side" aria-label="החלפת צבע הכלי"><svg viewBox="0 0 24 24"><path fill="#554661" d="M12 2a10 10 0 0 1 0 20Z"/><circle cx="12" cy="12" r="10"/></svg></button>
+  </div>
+  <canvas id="portrait3d" width="720" height="720" tabindex="0" aria-label="סיבוב הכלי בגרירה או בחיצים"></canvas>
+  <div class="gallery-foot">
+    <button id="toyPrev" aria-label="הכלי הקודם"><svg><use href="#arrow"/></svg></button>
+    <span>גררי כדי לסובב</span>
+    <button id="toyNext" aria-label="הכלי הבא"><svg class="left"><use href="#arrow"/></svg></button>
+  </div>
+</dialog>
 <script src="assets/rabbit-rules.js" defer></script><script src="assets/rabbit-puzzles.js" defer></script><script src="assets/rabbit-opponent.js" defer></script><script src="assets/rabbit-scene.js" defer></script><script src="assets/rabbit.js" defer></script><script src="assets/pwa.js" defer></script>
 <noscript><p class="offline-note">יש לפתוח את האתר ב-Safari או בדפדפן עם JavaScript פעיל כדי להציג את הלוח.</p></noscript>
 </body></html>

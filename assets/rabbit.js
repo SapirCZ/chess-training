@@ -40,7 +40,7 @@ function draw(m=null,previous=null){
     if(legal.some(m=>m.j===i))el.classList.add('destination');
     if(lastMove&&(lastMove.i===i||lastMove.j===i))el.classList.add('last-move');
     if(p&&C.type(p)==='k'&&C.color(p)===s.t&&C.check(s))el.classList.add('in-check');
-    el.onclick=event=>tap(event.detail&&sceneReady()?(view.pick(event.clientX,event.clientY)??i):i);$('grid').append(el);
+    el.onclick=event=>tap(event.detail&&sceneReady()?(view.pick(event.clientX,event.clientY,selected===null)??i):i);$('grid').append(el);
   }
   if(mode==='puzzles'&&completed){const last=playedMoves[playedMoves.length-1];if(puzzles[idx].escape)$('grid').querySelector('[data-s='+puzzles[idx].escape+']').classList.add('escape');if(last)$('grid').querySelector(`[data-s="${last.slice(2,4)}"]`).classList.add('correct')}
   if(!m){if(sceneReady())view.sync(s);return Promise.resolve(true)}
@@ -199,7 +199,7 @@ for(const [type,name]of Object.entries({q:'מלכה',r:'צריח',b:'רץ',n:'פ
   const button=document.createElement('button');button.textContent=name;button.dataset.piece=type;button.onclick=()=>{const m=promotion.find(m=>m.promo===type);if(m)humanGame(m)};$('promotionChoices').append(button);
 }
 view=window.Rabbit3D?.create(board,$('grid'));
-board.addEventListener('click',event=>{if(event.target.closest('.sq')||!sceneReady())return;const i=view.pick(event.clientX,event.clientY);if(i!==null)tap(i)});
+board.addEventListener('click',event=>{if(event.target.closest('.sq')||!sceneReady())return;const i=view.pick(event.clientX,event.clientY,selected===null);if(i!==null)tap(i)});
 let initialMode;try{initialMode=localStorage.getItem('rabbitMode')}catch{}
 const practice=new URLSearchParams(location.search).get('practice');
 if(practice==='check'||practice==='chains'){

@@ -1,18 +1,25 @@
+import {installGallery} from './toy-gallery.js';
 import * as T from 'three';
 import {makeBoard,makeShadows} from './woodland-board.js';
 import {rabbitModel} from './rabbit-models.js';
 
 const FLOOR=.38,point=i=>new T.Vector3(i%8-3.5,FLOOR,(i>>3)-3.5);
+const perch=i=>{const p=point(i);p.z+=i>=56?.14:i>=48?-.045:i<8?-.04:i<16?.12:.046;return p};
 class RabbitScene{
   constructor(board,grid){
-    this.board=board;this.grid=grid;this.models=new Map();this.loader=new T.TextureLoader();this.isMoving=false;this.frame=0;this.resolveMove=null;
+    this.board=board;this.grid=grid;this.models=new Map();this.isMoving=false;this.frame=0;this.resolveMove=null;
     this.scene=new T.Scene();
-    this.camera=new T.PerspectiveCamera(11.6,1,.1,90);this.camera.position.set(0,42.6,23);this.camera.lookAt(0,.20,.05);this.camera.updateMatrixWorld();
+    this.camera=new T.PerspectiveCamera(17.6,1,.1,90);this.camera.position.set(0,19.68,20.5);this.camera.lookAt(0,.14,.32);this.camera.updateMatrixWorld();
     this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
     this.renderer.setPixelRatio(Math.min(Math.max(1.25,window.devicePixelRatio||1),2));
     this.canvas=this.renderer.domElement;this.canvas.className='rabbit-canvas';this.canvas.setAttribute('aria-hidden','true');board.prepend(this.canvas);
     this.scene.add(new T.HemisphereLight(0xfff9ec,0xc79488,1.52));
-    const sun=new T.DirectionalLight(0xfff1de,1.67);sun.position.set(-6,10,4);this.scene.add(sun);
+    const sun=new T.DirectionalLight(0xfff1de,1.67);sun.position.set(-6,10,4);
+    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+    sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+    Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:24});
+    sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.009;
+    sun.shadow.radius=3;sun.shadow.intensity=.68;this.scene.add(sun);
     const rim=new T.DirectionalLight(0xffedc2,1.26);rim.position.set(5,1,-8);this.scene.add(rim);
     const sky=new T.DirectionalLight(0xe1ebff,.64);sky.position.set(1,3,6);this.scene.add(sky);
     this.rabbits=new T.Group();this.scene.add(this.rabbits);this.movers=new T.Group();this.scene.add(this.movers);
@@ -21,7 +28,7 @@ class RabbitScene{
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(board);
     this.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.fallback()});
     board.classList.add('scene-ready');board.dataset.renderer='webgl';board.dataset.moving='false';board.dataset.hopsCompleted='0';
-    this.resize();
+    this.resize();this.closeGallery=installGallery(this);
   }
   render(){
     if(this.board.dataset.renderer==='flat')return;
@@ -37,22 +44,12 @@ class RabbitScene{
       Object.assign(el.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px',clipPath:'polygon('+vertices.map(v=>`${(v.x-left)/width*100}% ${(v.y-top)/height*100}%`).join(',')+')'});
     }
   }
-  resize(){const {width,height}=this.board.getBoundingClientRect();if(!width||!height)return;this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();this.layout();this.render()}
+  resize(){const {width,height}=this.board.getBoundingClientRect();if(!width||!height)return;this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.fov=2*Math.atan((this.board.classList.contains('high')?.184:.19)/this.camera.aspect)*180/Math.PI;this.camera.updateProjectionMatrix();this.layout();this.render()}
   model(p){
     const code=(p===p.toUpperCase()?'w':'b')+p.toLowerCase();
     if(!this.models.has(code)){
-      const texture=this.loader.load('assets/court/'+code+'.webp',()=>{
-        if(this.board.dataset.renderer!=='webgl')return;
-        if(this.textureFrame)return;
-        this.textureFrame=requestAnimationFrame(()=>{
-          this.textureFrame=null;
-          this.render();
-          this.board.dataset.toysReady=String([...this.models.values()].filter(m=>m.children[0].material.map.image).length);
-        });
-      },undefined,()=>{if(this.board.dataset.renderer==='webgl')this.fallback()});
-      texture.colorSpace=T.SRGBColorSpace;
-      texture.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
-      this.models.set(code,rabbitModel(code[0],code[1],texture));
+      this.models.set(code,rabbitModel(code[0],code[1]));
+      this.board.dataset.toysReady=String(this.models.size);
     }
     return this.models.get(code).clone(true);
   }
@@ -62,7 +59,7 @@ class RabbitScene{
   }
   sync(state,draw=true){
     this.cancel();this.rabbits.clear();this.at=new Map();
-    state.b.forEach((p,i)=>{if(!p)return;const model=this.model(p);model.position.copy(point(i));model.userData.square=i;this.rabbits.add(model);this.at.set(i,model)});
+    state.b.forEach((p,i)=>{if(!p)return;const model=this.model(p);model.position.copy(perch(i));model.userData.square=i;this.rabbits.add(model);this.at.set(i,model)});
     this.board.dataset.pieceCount=String(this.at.size);this.layout();this.highlights(draw);
   }
   highlights(draw=true){
@@ -79,8 +76,16 @@ class RabbitScene{
     }
     if(draw)this.render();
   }
-  pick(clientX,clientY){
+  pick(clientX,clientY,selecting=false){
     const rect=this.canvas.getBoundingClientRect();this.raycaster.setFromCamera(new T.Vector2((clientX-rect.left)/rect.width*2-1,1-(clientY-rect.top)/rect.height*2),this.camera);
+    // Preserve unambiguous taps in the middle of each projected tile,
+    // including empty destinations directly behind a tall crown.
+    const base=this.raycaster.ray.intersectPlane(this.plane,new T.Vector3());
+    if(base&&Math.abs(base.x)<4&&Math.abs(base.z)<4){
+      const square=Math.floor(base.z+4)*8+Math.floor(base.x+4);
+      const central=Math.abs(base.x-Math.floor(base.x)-.5)<.31&&Math.abs(base.z-Math.floor(base.z)-.5)<.31;
+      if(central&&(!selecting||this.at.has(square)))return square;
+    }
     const hit=this.raycaster.intersectObjects(this.rabbits.children,true)[0];
     if(hit){let object=hit.object;while(object&&object.userData.square===undefined)object=object.parent;if(object)return object.userData.square}
     const p=this.raycaster.ray.intersectPlane(this.plane,new T.Vector3());if(!p)return null;
@@ -91,9 +96,9 @@ class RabbitScene{
     this.sync(state,still);
     if(still)return Promise.resolve(true);
     const paths=[{from:m.i,to:m.j}];if(m.castle)paths.push({from:m.j>m.i?m.i+3:m.i-4,to:m.j>m.i?m.i+1:m.i-1});
-    const moving=paths.map(path=>{const model=this.model(previous.b[path.from]);model.position.copy(point(path.from));this.movers.add(model);this.at.get(path.to).visible=false;return {...path,model,start:point(path.from),end:point(path.to)}});
+    const moving=paths.map(path=>{const model=this.model(previous.b[path.from]);model.position.copy(perch(path.from));this.movers.add(model);this.at.get(path.to).visible=false;return {...path,model,start:perch(path.from),end:perch(path.to)}});
     const capture=m.ep?m.j+(previous.t==='w'?8:-8):m.j;
-    if(previous.b[capture]){const victim=this.model(previous.b[capture]);victim.position.copy(point(capture));this.movers.add(victim)}
+    if(previous.b[capture]){const victim=this.model(previous.b[capture]);victim.position.copy(perch(capture));this.movers.add(victim)}
     const distance=Math.max(...moving.map(p=>p.start.distanceTo(p.end))),hops=Math.min(3,Math.max(1,Math.ceil(distance/2))),duration=360+hops*100;
     this.isMoving=true;this.board.dataset.moving='true';this.board.dataset.hopFrom=String(m.i);this.board.dataset.hopTo=String(m.j);
     this.render();
@@ -116,7 +121,7 @@ class RabbitScene{
     // The chess move is already saved. Finish it if the GPU disappears mid-hop.
     const finish=this.resolveMove;this.resolveMove=null;this.cancel();this.board.classList.remove('scene-ready');this.board.dataset.renderer='flat';this.canvas.remove();
     for(const el of this.grid.children)el.removeAttribute('style');this.observer.disconnect();
-    this.renderer.dispose();if(finish)finish(true);
+    this.closeGallery?.();this.renderer.dispose();if(finish)finish(true);
   }
 }
 window.Rabbit3D={create(board,grid){try{return new RabbitScene(board,grid)}catch(error){board.querySelector('.rabbit-canvas')?.remove();board.classList.remove('scene-ready');board.dataset.renderer='flat';console.warn('3D unavailable; keeping the playable illustrated board.',error.message);return null}}};

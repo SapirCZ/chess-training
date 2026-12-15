@@ -72,7 +72,7 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
 .sq.escape{background:#69c8ff}
 .sq.correct{background:#9ee399}
 .sq.in-check{outline:3px solid #a62f54;outline-offset:-3px}
-.rabbit-game main .board.scene-ready{background:none}
+.rabbit-game main .board.scene-ready{background:none;aspect-ratio:1.22}
 .rabbit-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene-ready .squares{inset:0;display:block;z-index:1}
 .scene-ready .sq{position:absolute;background:transparent;box-shadow:none;outline:none}
@@ -100,8 +100,8 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
   h1{font-size:clamp(19px,5.65vw,38px);-webkit-text-stroke-width:4px;text-wrap:balance}
   .rabbit-modes{margin-top:10px;padding:4px}
   .rabbit-modes button{min-height:39px;font-size:16px;padding:7px 16px}
-  .rabbit-game main{display:flex;flex-direction:column;width:100%;max-width:100%;padding:0 0 20px;gap:0;margin:-12px auto 0}
-  .rabbit-game main .board{width:min(100%,61vh,650px);margin:0 auto}
+  .rabbit-game main{display:flex;flex-direction:column;width:100%;max-width:100%;padding:0 0 20px;gap:0;margin:0 auto}
+  .rabbit-game main .stage{width:min(100%,61vh,650px);margin:0 auto 26px}
   .book{padding:0;width:min(94vw,590px);margin:0 auto}
   .guide{top:-24px;right:10px;left:auto;transform:none;width:80px;height:78px}
   .rabbit-game .panel{width:100%;padding:15px 18px 18px;gap:12px;border-radius:26px}
@@ -122,7 +122,7 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
   .rabbit-modes{position:absolute;left:14px;top:38px;width:calc(41% - 18px);padding:3px;gap:2px}
   .rabbit-modes button{padding:5px 8px;gap:6px;min-height:34px;font-size:15px}
   .rabbit-game main{grid-template-columns:minmax(0,1fr) 41%;align-items:start;gap:5px;width:100%;max-width:none;padding:0 9px;margin:0 auto}
-  .rabbit-game main .board{position:sticky;top:0;width:min(100%,96vh);margin-top:-4vh}
+  .rabbit-game main .stage{position:sticky;top:0;width:min(100%,94vh);margin-top:-4vh}
   .book{padding:59px 4px 16px}
   .guide{display:none}
   .guide.portrait{display:block;left:auto;right:10px;top:53px;transform:none;width:min(6.4vw,55px);height:min(7.5vw,60px)}
@@ -145,3 +145,20 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
 
 @media(max-width:900px) and (orientation:portrait){body::before{background-size:100% 100%,auto 100%}}
 @media(min-width:901px) and (min-height:601px){.rabbit-game main{max-width:min(1200px,95vw,calc(82vh + 420px))}}
+
+.stage{width:100%;max-width:840px;min-width:0;justify-self:center}
+.stage .board{margin:auto}
+.rabbit-game main .board.scene-ready.high{aspect-ratio:1.05}
+.views,.gallery-head,.gallery-foot{display:flex;align-items:center;justify-content:center;gap:10px}
+.views{position:relative;margin-top:-2%;z-index:2}
+.views button{border-radius:24px;font-size:15px;color:var(--pine);padding:7px 14px;background:#fff9e9;box-shadow:0 3px 0 #ac6a31,0 6px 14px #51240738}
+.views svg{width:18px;height:18px}
+#gallery{width:min(420px,94vw,76vh);padding:14px 18px 18px;border-radius:28px;border:3px solid #db934c;color:var(--ink);background:radial-gradient(ellipse at 50% 40%,#fffdf1 25%,#ffe6ba);box-shadow:inset 0 0 0 5px #fff9e8,0 20px 90px #29130d88;overflow:auto}
+#gallery::backdrop{background:#2b2117ab;backdrop-filter:blur(6px)}
+.gallery-head,.gallery-foot{justify-content:space-between}
+.gallery-head h2{font-size:21px}
+#gallery button{width:42px;height:42px;border-radius:50%;color:var(--pine);font-size:28px}
+#portrait3d{display:block;width:100%;touch-action:none;cursor:grab;filter:drop-shadow(0 9px 6px #5e280f40)}
+#portrait3d:active{cursor:grabbing}
+@media(max-width:365px),(max-height:600px){.views button{padding:6px 8px;font-size:13px;gap:4px}.views{gap:6px}}
+@media(orientation:landscape) and (max-height:600px){.stage:has(.high){max-width:80vh}#gallery{width:min(66vh,360px)}}

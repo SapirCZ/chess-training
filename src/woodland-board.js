@@ -35,7 +35,9 @@ export function makeBoard(scene,floor){
     const mesh=new T.Mesh(new RoundedBoxGeometry(w,h,w,3,r),new T.MeshPhongMaterial({specular:0x2c1a0c,...opts}));
     mesh.position.y=y;scene.add(mesh);return mesh;
   }
-  slab(9.04,.33,-.024,.135,{color:0x814327});
+  slab(9.07,.23,-.238,.085,{color:0x733318});
+  slab(9.02,.044,-.145,.02,{color:0xffaf3a});
+  slab(8.98,.23,-.034,.069,{color:0x294a39});
   slab(9.08,.095,.071,.042,{color:0xeaa34d});
   slab(9.13,.265,.205,.119,{map:maple(),color:0xffffff});
   slab(8.21,.045,.332,.018,{color:0xffdf8a});
@@ -43,10 +45,10 @@ export function makeBoard(scene,floor){
   const geometry=new RoundedBoxGeometry(.999,.06,.999,1,.013);
   const stains=[0,1,2,3].map(patina);
   const squares=Array.from({length:64},(_,i)=>{
-    const color=((i>>3)+i%8)%2?0x78b29f:0xffeac8;
+    const color=((i>>3)+i%8)%2?0x5b9d88:0xffeac8;
     const tile=new T.Mesh(geometry,new T.MeshLambertMaterial({color,map:stains[(i+(i>>3)*3)%4]}));
     tile.position.set(i%8-3.5,floor-.03,(i>>3)-3.5);
-    tile.userData.base=color;scene.add(tile);return tile;
+    tile.receiveShadow=true;tile.userData.base=color;scene.add(tile);return tile;
   });
   // Burnished coordinates on the wood, outside the 64 touch targets.
   const labels=document.createElement('canvas');labels.width=labels.height=1536;
@@ -80,6 +82,7 @@ export function makeBoard(scene,floor){
     }
     const center=new T.Mesh(bead,amber);center.scale.set(.08,.063,.08);center.position.set(x,.399,z);scene.add(center);
   }
+  plantCorners(scene);
   return squares;
 }
 
@@ -91,7 +94,7 @@ export function makeShadows(scene){
   ctx.fillStyle=brush;ctx.fillRect(0,0,96,96);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
-  const shadow=new T.PlaneGeometry(.93,.47);shadow.rotateX(-Math.PI/2);
+  const shadow=new T.PlaneGeometry(.96,.84);shadow.rotateX(-Math.PI/2);
   const pool=[];
   return (groups,y)=>{
     let count=0;
@@ -99,9 +102,49 @@ export function makeShadows(scene){
       if(!toy.visible)continue;
       if(!pool[count]){pool[count]=new T.Mesh(shadow,material);scene.add(pool[count])}
       const plane=pool[count++],pos=toy.position;
-      plane.visible=true;plane.position.set(pos.x+.018,y+.006,pos.z+.287);
+      plane.visible=true;plane.position.set(pos.x+.018,y+.006,pos.z+.034);
       plane.scale.setScalar((toy.userData.piece[1]==='p'?.72:1)/(1+.62*(pos.y-y)));
     }
     for(let i=count;i<pool.length;i++)pool[i].visible=false;
   };
+}
+
+// Two little woodland gardens just outside the far corners. All the petals,
+// mushrooms, spots and leaves share a single instanced draw.
+function plantCorners(scene){
+  const plants=new T.InstancedMesh(new T.SphereGeometry(1,14,9),new T.MeshPhongMaterial({shininess:20,specular:0x222211}),320);
+  const node=new T.Object3D();let count=0;
+  for(const sign of [-1,1]){
+    function sprout(x,y,z,w,h,d,colour,tilt=0,pitch=0){
+      node.position.set(sign*x,y,z);node.scale.set(w,h,d);
+      node.rotation.set(pitch,0,tilt*sign);node.updateMatrix();
+      plants.setMatrixAt(count,node.matrix);plants.setColorAt(count++,new T.Color(colour));
+    }
+    for(let i=0;i<12;i++){
+      const z=-4.32+i*.19;
+      sprout(4.7+.07*Math.sin(i),-.18,z,.39,.26+.07*Math.cos(i),.32,0x638333);
+      for(const a of [-.91,-.18,.62]){
+        const h=.285+.11*Math.cos(i*1.3+a*2);
+        sprout(4.87+a*.106,h*.45,z,.105,h,.07,[0x639529,0x8cb738,0x397344][i%3],-a,.27);
+      }
+    }
+    for(const [x,z,h,r] of [[4.93,-4.19,.94,.43],[5.13,-3.62,.49,.24]]){
+      sprout(x,h*.4,z,.133,h*.57,.137,0xffedc2);
+      sprout(x,h,z,r,.53*r,r,sign>0?0xef5936:0xf48831);
+      sprout(x,h-.105*r,z,r*.958,.215*r,r*.958,0xffd791);
+      for(let i=0;i<7;i++){
+        const a=i*2*Math.PI/7;
+        sprout(x+r*.65*Math.cos(a),h+.395*r,z+r*.65*Math.sin(a),.135*r,.065*r,.135*r,0xfff8c6);
+      }
+      sprout(x,h+.52*r,z,.18*r,.056*r,.18*r,0xfff9df);
+    }
+    for(const [x,y,z] of [[4.84,.59,-3.43],[5,.39,-2.93],[4.80,.36,-2.3]]){
+      for(let j=0;j<7;j++){
+        const t=j*2*Math.PI/7;
+        sprout(x+.097*Math.sin(t),y+.086*Math.cos(t),z-.052*Math.cos(t),.056,.10,.044,0xfff5d9,-t,-.56);
+      }
+      sprout(x,y+.028,z+.05,.077,.073,.073,0xffb320);
+    }
+  }
+  plants.count=count;plants.castShadow=true;scene.add(plants);
 }
