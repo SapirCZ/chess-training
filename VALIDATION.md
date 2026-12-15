@@ -1,19 +1,22 @@
-# Advanced check practice · 15 December 2026
+# Three.js rabbit sculptures · 15 December 2026
 
-[Resume the advanced course](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html?practice=chains) · [GitHub Pages workflow](https://github.com/SapirCZ/chess-training/actions/runs/49505865577)
+[Open the board](https://sapircz.github.io/chess-training/ruti-rabbit-chess.html) · [GitHub Pages workflow](https://github.com/SapirCZ/chess-training/actions/runs/49545823160)
 
-The existing 232 lessons retain their order, data and IDs. The 200 new positions each have a distinct solution sequence. They introduce two to four consecutive checks with two or three pieces. Each move must leave the black king exactly one legal escape without capturing a piece.
+The camera starts at roughly 44° above the board, with an optional 60° view. The six roles on each team use complete Three.js meshes. The existing ChatGPT artwork supplied design references, selection portraits and the fallback board. The close-up viewer rebuilds the same models with finer curves and supports rotation, role selection and both teams.
 
-- Runtime revision `1cd90fb1a9df68194a9ae67f87fef45cf2283a31`
-- Offline cache `chess-training-a98f5623f97bd139`
-- Previous revision `87e0bd1`
+- Runtime revision `b1a422e441c18774025f3d8060382c7c53da2b67`
+- Offline cache `chess-training-546496a23dd60af4`
+- Previous revision `393f554`
 
-## Results
+## Verification
 
-- All 19 unit tests passed. The new tests evaluate each of the 600 white moves, verify uniqueness under the lesson constraints, check every automatic reply and confirm the final escape. The independent audit replayed all 432 rabbit puzzles and 83 original adult records.
-- A separate local iPhone WebKit run solved all 200 new positions through the illustrated board. The direct link returned to the start of the section once every lesson was solved.
-- GitHub Actions passed 214 browser checks across 14 configurations. The 24 skips avoid repeating the desktop playthrough and projected touch sweep on mobile. Desktop tests solve all 432 rabbit lessons and 55 active adult puzzles. The extended sequence sweep activates board buttons in the DOM. Separate tests cover touch events, 3D animation, progress and refresh.
-- Both Chromium desktop and iPhone WebKit passed the four-check lesson with hints and a mid-puzzle reload on the public HTTPS site. All 61 runtime files matched the local build. A fresh WebKit session verified the link advanced from lesson 233 to 234 after completion.
-- Mobile devices are emulated. Physical devices were not tested.
+- All 19 unit tests passed, including checks for mesh depth, all six surface directions, compact footprints, contact with the board, distinct shapes and higher-detail geometry. The puzzle audit replayed all 432 rabbit lessons and 83 original adult records and verified the 13 original PNGs.
+- The first workflow expected a square canvas at every camera angle. The revised layout tests at `ce68edba03bf365fc939a59e39e2be7666c31043` check the tilted and high camera ratios, preserve the original square check for flat boards and check that projected targets stay inside the board. Both rotation and touch passed locally in Chromium landscape and WebKit portrait.
+- Four local tests passed in Chromium desktop and iPhone WebKit. The checks selected a rook, rotated the close-up, changed team and role, restored the original selection, switched cameras and solved the puzzle. Other checks exercised the full board, hopping pieces, computer replies and saved progress.
+- In a local update simulation from the previous release, both engines preserved the selected rook, allowed the puzzle to finish and restored the completed position and score after loading the new board.
+- GitHub Actions passed 228 browser tests in 14 configurations. The 24 intentional skips avoid repeating two desktop sweeps in mobile configurations. The desktop suites cover the controls of all 432 rabbit lessons and 55 active adult lessons, plus projected taps for all 1,270 rabbit moves.
+- On the live HTTPS site, Chromium desktop and iPhone WebKit passed the 3D and camera tests. All 61 public files matched the local build. WebKit screenshots include both viewing angles, the 32-piece starting position, a puzzle and the six white sculptures in the close-up viewer.
 
-See [README](README.md) for levels, generation and installation instructions and [previous checks](https://github.com/SapirCZ/chess-training/blob/87e0bd1/VALIDATION.md) for the introductory two-piece lesson.
+Mobile checks use browser emulation. Physical devices were not tested. WebGL 2 is needed for the 3D board and viewer. The illustrated board remains playable without acceleration.
+
+See [README](README.md) for artwork, game and deployment maintenance and [the previous validation](https://github.com/SapirCZ/chess-training/blob/393f554/VALIDATION.md) for advanced check lessons.
