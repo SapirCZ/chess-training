@@ -1,63 +1,114 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Editable sculpting recipe. All rabbits are volumes, with paws on the board and no display discs.
+// Little wooden toys. The faces and headdresses tip up toward the player,
+// while the haunches and paws stay on the board. Local +Z points at the player.
 export function rabbitModel(side,type){
-  const white=side==='w',group=new T.Group(),parts=new Map();
-  const colours={fur:white?0xfff5e5:0x373b50,belly:white?0xfffdf5:0x555e76,pink:white?0xf2a8b6:0xb5a5dc,cloth:white?0x9555b5:0x427dd0,dark:white?0x542a70:0x233f7b,gold:0xefbe54,eye:0x201b32,glint:0xffffff};
-  const materials=Object.fromEntries(Object.entries(colours).map(([k,v])=>[k,new T.MeshStandardMaterial({color:v,roughness:k==='gold'?.38:.72,metalness:k==='gold'?.32:0})]));
-  const sphere=new T.SphereGeometry(1,14,10),box=new T.BoxGeometry(1,1,1);
-  const add=(geometry,colour,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{
-    const g=geometry.clone();const matrix=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz));
-    g.applyMatrix4(matrix);const flat=g.index?g.toNonIndexed():g;if(flat!==g)g.dispose();
-    if(!parts.has(colour))parts.set(colour,[]);parts.get(colour).push(flat);
-  };
-  const ball=(colour,x,y,z,sx,sy=sx,sz=sx,rz=0)=>add(sphere,colour,x,y,z,sx,sy,sz,0,0,rz);
-  // Feet, round body, little arms, muzzle and tail.
-  for(const x of [-.17,.17])ball('fur',x,.12,.11,.14,.1,.2);
-  ball('fur',0,.46,0,.28,.35,.23);ball('belly',0,.45,.19,.2,.25,.065);
-  ball('fur',-.28,.48,.08,.09,.19,.1,-.2);ball('fur',.28,.48,.08,.09,.19,.1,.2);
-  ball('belly',0,.28,-.25,.12);
-  ball('fur',0,.91,.015,.28,.26,.25);
-  // Long ears, with inset pink centres.
-  for(const x of [-.145,.145]){
-    const tilt=x<0?-.15:.15;
-    ball('fur',x,1.25,-.015,.09,.32,.075,tilt);
-    ball('pink',x,1.27,.05,.045,.23,.018,tilt);
+  const white=side==='w', pawn=type==='p', group=new T.Group();
+  const ink=0x2d1725, fur=white?0xfff7e9:0x383c53, velvet=white?0xcf4852:0x5288db,
+    muzzle=white?0xfff9f2:0xa397a5, blush=white?0xff998d:0xd67d83,
+    gold=0xffb031, honey=0xbb5c17, wine=0x982942, pink=0xff7197;
+  const parts=[],sphere=new T.SphereGeometry(1,16,12);
+  const face=new T.Matrix4().makeRotationX(-1.015);
+  face.setPosition(0,.60,.225);
+  function sculpt(geometry,color,x,y,z,sx,sy,sz,angle=0,frame=face){
+    const shape=geometry.index?geometry.toNonIndexed():geometry.clone();
+    shape.deleteAttribute('uv');
+    const matrix=new T.Matrix4().makeRotationZ(angle).scale(new T.Vector3(sx,sy,sz));
+    matrix.setPosition(x,y,z);
+    if(frame)matrix.premultiply(frame);
+    shape.applyMatrix4(matrix);
+    const vertices=shape.attributes.position,c=new T.Color(color),colors=new Float32Array(vertices.count*3);
+    // Tint the underside of every carved detail for soft ambient occlusion.
+    for(let i=0;i<vertices.count;i++){
+      const v=.86+.14*Math.min(1,vertices.getY(i)*1.7)+.12*shape.attributes.normal.getY(i);
+      colors.set([c.r*v,c.g*v,c.b*v],i*3);
+    }
+    shape.setAttribute('color',new T.BufferAttribute(colors,3));
+    parts.push(shape);
   }
-  for(const x of [-.11,.11]){
-    ball('eye',x,.95,.24,.043,.055,.023);ball('glint',x-.012,.97,.259,.012);
-    ball('belly',x*.58,.825,.239,.087,.057,.035);
+  const bead=(color,x,y,z,rx,ry=rx,rz=rx,rot=0)=>sculpt(sphere,color,x,y,z,rx,ry,rz,rot);
+  const body=(color,x,y,z,rx,ry,rz,rot=0)=>sculpt(sphere,color,x,y,z,rx,ry,rz,rot,null);
+  function block(color,x,y,z,w,h,d,r,angle=0){
+    const g=new RoundedBoxGeometry(w,h,d,2,r);
+    sculpt(g,color,x,y,z,1,1,1,angle);g.dispose();
   }
-  ball('pink',0,.86,.28,.035,.026,.019);
-  add(box,'eye',0,.804,.275,.012,.035,.009);
-  // A bow and waistcoat recall the original purple/blue rabbit pieces.
-  ball('cloth',0,.51,.213,.19,.21,.035);
-  for(const x of [-.075,.075])ball('cloth',x,.68,.23,.075,.044,.025,x<0?.3:-.3);
-  ball('gold',0,.68,.26,.028);
-  if(type!=='p'){
-    const brim=new T.CylinderGeometry(.275,.27,.075,18);add(brim,'dark',0,1.095,.015);brim.dispose();
+  function cut(color,pts,z,depth,r=.012){
+    const s=new T.Shape(pts.map(([x,y])=>new T.Vector2(x,y)));
+    const g=new T.ExtrudeGeometry(s,{depth,bevelSize:r,bevelThickness:r,bevelSegments:3,steps:1});
+    sculpt(g,color,0,0,z,1,1,1);g.dispose();
   }
+  body(fur,0,.26,.165,.283,.265,.237);
+  body(velvet,0,.32,.30,.29,.132,.176);
+  body(gold,0,.29,.479,.052,.054,.04);
+  for(const sign of [-1,1]){
+    body(fur,sign*.177,.09,.39,.138,.09,.116);
+    body(fur,sign*.256,.29,.358,.097,.145,.102,-sign*.38);
+  }
+  // Wide-set ears frame the hats. Pawns wear their ears upright.
+  for(const sign of [-1,1]){
+    const x=sign*(pawn?.14:.258),y=pawn?.288:.195,angle=-sign*(pawn?.24:.53);
+    bead(fur,x,y,-.062,.094,pawn?.202:.192,.087,angle);
+    bead(blush,x,y+.012,.005,.052,pawn?.146:.13,.028,angle);
+  }
+  bead(fur,0,-.004,0,.325,.274,.257);
+  for(const sign of [-1,1]){
+    bead(fur,sign*.16,-.075,.04,.174,.151,.16);
+    bead(blush,sign*.202,-.079,.195,.068,.035,.027,sign*.08);
+    bead(muzzle,sign*.052,-.081,.236,.084,.066,.042);
+    bead(ink,sign*.129,.003,.235,.049,.060,.032);
+    bead(0xffffff,sign*.129-.012,.026,.262,.016);
+    bead(0xffddbc,sign*.129+.016,-.018,.261,.007);
+    bead(ink,sign*.018,-.091,.279,.023,.008,.006,sign*.43);
+  }
+  bead(white?0x914544:0xff9897,0,-.061,.278,.032,.022,.016);
   if(type==='r'){
-    const tower=new T.CylinderGeometry(.23,.25,.16,16);add(tower,'cloth',0,1.17,.015);tower.dispose();
-    for(const [x,z]of [[-.17,-.12],[.17,-.12],[-.17,.16],[.17,.16]])add(box,'gold',x,1.285,z,.1,.12,.1);
+    // Warm stone battlements with three distinct merlons and a recessed door.
+    const stone=white?0xe47a35:0x5576bd;
+    block(stone,0,.236,.038,.434,.169,.245,.032);
+    for(const x of [-.18,0,.18])block(stone,x,.355,.064,.106,.132,.19,.016);
+    block(white?0x703043:0x202041,0,.214,.165,.087,.123,.037,.031);
+    block(gold,0,.157,.175,.472,.045,.057,.019);
   }else if(type==='b'){
-    const mitre=new T.ConeGeometry(.18,.34,16);add(mitre,'cloth',0,1.23,.13,1,1,.6);mitre.dispose();
-    add(box,'gold',.045,1.27,.235,.025,.22,.025,0,0,-.28);
+    const jade=white?0x167d74:0x28ac9a;
+    cut(jade,[[-.194,.175],[-.152,.324],[0,.492],[.153,.324],[.194,.175]],.005,.135,.021);
+    block(gold,0,.157,.171,.429,.05,.063,.022);
+    block(0xffe399,.064,.325,.165,.044,.19,.027,.012,-.69);
   }else if(type==='n'){
-    ball('cloth',0,1.11,.08,.245,.12,.21);
-    // A swept horsehair crest distinguishes the knight's riding helmet.
-    for(let i=0;i<4;i++)ball('gold',0,1.23+i*.035,.13-i*.09,.055,.085,.065);
-  }else if(type==='q'||type==='k'){
-    const crown=new T.CylinderGeometry(.235,.2,.13,16);add(crown,'gold',0,1.165,.035);crown.dispose();
-    for(let i=0;i<5;i++){const a=i/5*Math.PI*2;ball('gold',Math.cos(a)*.21,1.29,.035+Math.sin(a)*.21,.045,.075,.045)}
-    if(type==='k'){add(box,'gold',0,1.43,.23,.045,.24,.045);add(box,'gold',0,1.47,.23,.17,.045,.045)}
-    else ball('pink',0,1.31,.245,.035);
-    const robe=new T.ConeGeometry(.32,.48,20);add(robe,'cloth',0,.35,0,1,1,1);robe.dispose();
+    // A pony hood: two small horse ears, swept mane, bridle and muzzle.
+    const coat=white?0x975237:0x795073;
+    for(const s of [-1,1])bead(coat,s*.151,.36,.04,.056,.103,.055,-s*.43);
+    bead(coat,0,.24,.08,.239,.15,.135);
+    for(const s of [-1,1]){
+      bead(ink,s*.106,.269,.203,.024);
+      bead(0xffefce,s*.106-.006,.276,.222,.008);
+    }
+    bead(0xfac794,0,.181,.208,.138,.068,.062);
+    for(const s of [-1,1])bead(ink,s*.056,.185,.264,.014);
+    for(let n=0;n<3;n++)bead(0x522634,-.04+n*.052,.388-n*.028,.125,.057,.096,.047,-.73);
+  }else if(type==='q'){
+    cut(gold,[[-.195,.151],[-.263,.37],[-.119,.272],[0,.44],[.119,.272],[.263,.37],[.195,.151]],-.024,.17,.016);
+    for(const s of [-1,1])bead(pink,s*.26,.378,.105,.046);
+    bead(0xe52c67,0,.435,.117,.054);
+    block(honey,0,.163,.161,.429,.053,.06,.024);
+    block(0xe52c67,0,.239,.178,.096,.096,.052,.018,.785);
+  }else if(type==='k'){
+    bead(wine,0,.242,.08,.23,.124,.128);
+    block(0xa14e12,0,.392,.167,.247,.099,.056,.015);
+    block(0xa14e12,0,.384,.168,.097,.232,.058,.014);
+    for(const sign of [-1,1])bead(gold,sign*.169,.253,.137,.052,.127,.065,-sign*.32);
+    block(gold,0,.158,.186,.45,.058,.067,.023);
+    block(gold,0,.337,.208,.067,.306,.061,.013);
+    block(gold,0,.402,.211,.212,.064,.062,.014);
+    bead(0xffe299,0,.397,.246,.029);
   }
-  for(const [colour,geometries]of parts){
-    const merged=mergeGeometries(geometries,false),mesh=new T.Mesh(merged,materials[colour]);
-    mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);for(const g of geometries)g.dispose();
-  }
-  sphere.dispose();box.dispose();group.userData.piece=side+type;return group;
+  // One draw call per figure. Clones share this geometry and material.
+  const geometry=mergeGeometries(parts,false);
+  for(const part of parts)part.dispose();
+  sphere.dispose();
+  if(pawn)geometry.scale(.81,.74,.72);
+  else geometry.scale(.955,.90,.865);
+  const figure=new T.Mesh(geometry,new T.MeshPhongMaterial({vertexColors:true,specular:0x241810,shininess:28}));
+  group.add(figure);group.userData.piece=side+type;return group;
 }

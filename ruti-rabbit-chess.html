@@ -3,37 +3,66 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ממלכת השחמט של רותי</title>
-<link rel="stylesheet" href="assets/rabbit.css"><link rel="stylesheet" href="assets/mobile.css">
+<link rel="stylesheet" href="assets/mobile.css"><link rel="stylesheet" href="assets/rabbit.css">
 <link rel="manifest" href="rabbit.webmanifest"><link rel="apple-touch-icon" href="assets/icons/rabbit-180.png"><link rel="icon" href="assets/icons/rabbit-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ממלכת הארנבונים"><meta name="theme-color" content="#f9edf8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ממלכת הארנבונים"><meta name="theme-color" content="#fff2c7">
 </head>
 <body class="rabbit-game">
-<nav class="site-nav" aria-label="ניווט ראשי"><a href="./">♟ מועדון השחמט</a></nav>
-<header><h1>🐰 ממלכת השחמט של רותי</h1><strong id="score"></strong></header>
-<div class="rabbit-modes" aria-label="בחירת פעילות"><button id="puzzlesTab" aria-pressed="true">🥕 214 חידות</button><button id="gameTab" aria-pressed="false">♟ משחק מול המחשב</button></div>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9Z" fill="#ffcd54"/><path d="M10 21h4m-2-4v-6l-2-2m2 2 2-2"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+  <symbol id="puzzle" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v5h-6a3 3 0 1 0-6 0H3v-6a3 3 0 1 0 0-6Z"/></symbol>
+  <symbol id="chess" viewBox="0 0 24 24"><path d="M3 21h18M5 18h14L17 9l3-2V2h-3v3h-3V2h-4v3H7V2H4v5l3 2Zm2-9h10M6 15h12"/></symbol>
+  <symbol id="carrot" viewBox="0 0 32 32"><path fill="#489242" stroke="none" d="M18 12Q14 1 20 1q3 0 2 7 6-9 8-5 2 3-6 7 8-1 7 3-1 4-12 1"/><path fill="#ff9132" stroke="#c95d20" stroke-width="1.4" d="M3 29C1 27 9 9 15 8c4-1 10 5 9 9S6 32 3 29Z"/><path d="m10 12 4 4m4 3 2 2M6 20l3 3" stroke="#da6219"/></symbol>
+</svg>
+<header>
+  <nav aria-label="ניווט ראשי"><a href="./" aria-label="חזרה למועדון השחמט"><svg><use href="#arrow"/></svg><span>למועדון</span></a></nav>
+  <h1>ממלכת השחמט של רותי</h1>
+  <div class="tally"><svg><use href="#carrot"/></svg><strong id="score"></strong></div>
+</header>
+<div class="rabbit-modes" aria-label="בחירת פעילות">
+  <button id="puzzlesTab" aria-pressed="true"><svg><use href="#puzzle"/></svg>חידות</button>
+  <button id="gameTab" aria-pressed="false"><svg><use href="#chess"/></svg>משחק מול המחשב</button>
+</div>
 <main>
   <div class="board"><div class="squares" id="grid" role="group" aria-label="לוח שחמט"></div></div>
-  <section class="panel" id="puzzlesPanel">
-    <label for="level">מה נתרגל?</label><select id="level"></select>
-    <div class="nav"><input id="number" type="number" min="1" aria-label="מספר חידה"><button id="go">לחידה</button></div>
-    <div id="progress"></div><div id="task"></div><div id="feedback" aria-live="polite"></div>
-    <section id="party" hidden aria-label="הפתרון וההסבר">
-      <h2>כל הכבוד, רותי! 🥕</h2><div class="bunnies" id="bunnies"></div><h3>למה זה נכון?</h3><p id="explanation"></p>
-      <p class="review-note">המשבצת המסומנת מראה איפה סיימת. אפשר להסתכל על הלוח כמה שרוצים.</p>
-      <button class="primary" id="continue">החידה הבאה ←</button>
+  <div class="book">
+    <img class="guide" src="assets/glade/guide.webp" alt="" width="120" height="120">
+    <section class="panel" id="puzzlesPanel">
+      <div id="progress"></div>
+      <div id="task"></div><div id="feedback" aria-live="polite"></div>
+      <section id="party" hidden aria-label="הפתרון וההסבר">
+        <h2>כל הכבוד, רותי!</h2><div class="bunnies" id="bunnies"></div>
+        <h3>למה זה נכון?</h3><p id="explanation"></p>
+      </section>
+      <div class="nav tools">
+        <button id="hint"><svg><use href="#bulb"/></svg>רמז</button>
+        <button id="reset"><svg><use href="#again"/></svg>לנסות שוב</button>
+      </div>
+      <div class="nav turns">
+        <button id="prev"><svg><use href="#arrow"/></svg>הקודמת</button>
+        <button id="next" class="primary">החידה הבאה<svg class="left"><use href="#arrow"/></svg></button>
+      </div>
+      <div class="choose">
+        <label class="sr" for="level">מה נתרגל?</label><select id="level"></select>
+        <div class="jump"><input id="number" type="number" inputmode="numeric" min="1" aria-label="מספר חידה"><button id="go" aria-label="מעבר לחידה לפי מספר">עברי</button></div>
+      </div>
     </section>
-    <div class="nav"><button id="hint">💡 רמז</button><button id="reset">↻ שוב את החידה</button></div>
-    <div class="nav"><button id="prev">הקודמת</button><button id="next" class="primary">החידה הבאה ←</button></div>
-  </section>
-  <section class="panel" id="gamePanel" hidden>
-    <h2>משחק שלם, בקצב שלך 🐰</h2><p>את משחקת בלבן, והמחשב בשחור. מתחילים ברמה קלה. אין שעון ואין לחץ.</p>
-    <p id="gameStatus" role="status"></p><small id="moveCount"></small>
-    <p>בחרי כלי לבן. המשבצות הירוקות מסמנות לאן אפשר להזיז אותו. כדי לנצח צריך לתת מט למלך השחור.</p>
-    <div id="promotion" hidden><p>החייל הגיע לקצה הלוח! לאיזה כלי תרצי להפוך אותו?</p><div id="promotionChoices" class="nav"></div></div>
-    <button id="gameHint">💡 עזרה במהלך</button><button id="undo">↶ נחזור מהלך</button><button id="claimDraw" hidden>לבקש תיקו</button>
-    <div class="nav"><button id="newGame">משחק חדש</button><button id="resign">לסיים את המשחק</button></div>
-    <p class="review-note">המשחק נשמר כאן אוטומטית. אפשר לעבור לחידות ולחזור אליו אחר כך.</p>
-  </section>
+    <section class="panel" id="gamePanel" hidden>
+      <small id="moveCount"></small>
+      <h2 id="gameStatus" role="status"></h2>
+      <p>בחרי כלי לבן. המשבצות הירוקות מראות לאן הוא יכול לקפוץ. כדי לנצח תני מט למלך השחור.</p>
+      <div id="promotion" hidden><p>החייל הגיע לקצה הלוח! לאיזה כלי תרצי להפוך אותו?</p><div id="promotionChoices" class="nav"></div></div>
+      <div class="nav tools">
+        <button id="gameHint"><svg><use href="#bulb"/></svg>רמז</button>
+        <button id="undo"><svg><use href="#again"/></svg>ביטול מהלך</button>
+      </div>
+      <button id="claimDraw" hidden>לבקש תיקו</button>
+      <div class="nav turns"><button id="newGame" class="primary">משחק חדש</button><button id="resign">לסיים משחק</button></div>
+      <p class="review-note">המשחק נשמר אוטומטית. אפשר לחזור אליו גם אחרי שפותרים חידה.</p>
+    </section>
+  </div>
 </main>
 <script src="assets/rabbit-rules.js" defer></script><script src="assets/rabbit-puzzles.js" defer></script><script src="assets/rabbit-opponent.js" defer></script><script src="assets/rabbit-scene.js" defer></script><script src="assets/rabbit.js" defer></script><script src="assets/pwa.js" defer></script>
 <noscript><p class="offline-note">יש לפתוח את האתר ב-Safari או בדפדפן עם JavaScript פעיל כדי להציג את הלוח.</p></noscript>

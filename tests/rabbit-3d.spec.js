@@ -17,6 +17,14 @@ test('rabbit 3D: visible volume, no medallions, projected touch and airborne mov
   });
   await page.goto('ruti-rabbit-chess.html');await expect(page.locator('.sq')).toHaveCount(64);
   const board=page.locator('.board'),renderer=await board.getAttribute('data-renderer');info.annotations.push({type:'renderer',description:renderer});
+  const art=await page.evaluate(async()=>{
+    await document.fonts.ready;
+    const guide=document.querySelector('.guide');
+    await guide.decode();
+    const landscape=new Image();landscape.src='assets/glade/meadow.webp';await landscape.decode();
+    return guide.naturalWidth>100 && landscape.naturalWidth>1000 && document.fonts.check('700 18px Rubik','רותי');
+  });
+  expect(art).toBe(true);
   const available=await page.evaluate(()=>{const c=document.createElement('canvas'),gl=c.getContext('webgl2');if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();return !!gl});
   if(available){
     expect(renderer).toBe('webgl');await expect(board.locator('canvas')).toBeVisible();await expect(board).toHaveAttribute('data-piece-count','4');

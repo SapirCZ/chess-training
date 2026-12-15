@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeBoard,makeShadows} from './woodland-board.js';
 import {rabbitModel} from './rabbit-models.js';
 
 const FLOOR=.38,point=i=>new T.Vector3(i%8-3.5,FLOOR,(i>>3)-3.5);
@@ -6,40 +7,27 @@ class RabbitScene{
   constructor(board,grid){
     this.board=board;this.grid=grid;this.models=new Map();this.isMoving=false;this.frame=0;this.resolveMove=null;
     this.scene=new T.Scene();
-    this.camera=new T.PerspectiveCamera(30,1,.1,80);this.camera.position.set(0,22,8.5);this.camera.lookAt(0,.25,0);this.camera.updateMatrixWorld();
+    this.camera=new T.PerspectiveCamera(11.6,1,.1,90);this.camera.position.set(0,42.6,23);this.camera.lookAt(0,.20,.05);this.camera.updateMatrixWorld();
     this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
-    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
-    this.renderer.outputColorSpace=T.SRGBColorSpace;
-    this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1;
+    this.renderer.setPixelRatio(Math.min(Math.max(1.25,window.devicePixelRatio||1),2));
     this.canvas=this.renderer.domElement;this.canvas.className='rabbit-canvas';this.canvas.setAttribute('aria-hidden','true');board.prepend(this.canvas);
-    this.scene.add(new T.HemisphereLight(0xfffaf3,0x8a69a7,1.7));
-    const sun=new T.DirectionalLight(0xfff8eb,2.3);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;this.scene.add(sun);
-    const fill=new T.DirectionalLight(0xc5d9ff,.65);fill.position.set(5,7,-6);this.scene.add(fill);
+    this.scene.add(new T.HemisphereLight(0xfff9ec,0xc79488,1.52));
+    const sun=new T.DirectionalLight(0xfff1de,1.67);sun.position.set(-6,10,4);this.scene.add(sun);
+    const rim=new T.DirectionalLight(0xffedc2,1.26);rim.position.set(5,1,-8);this.scene.add(rim);
+    const sky=new T.DirectionalLight(0xe1ebff,.64);sky.position.set(1,3,6);this.scene.add(sky);
     this.rabbits=new T.Group();this.scene.add(this.rabbits);this.movers=new T.Group();this.scene.add(this.movers);
-    this.squares=[];this.buildBoard();this.raycaster=new T.Raycaster();
+    this.squares=makeBoard(this.scene,FLOOR);this.shade=makeShadows(this.scene);this.raycaster=new T.Raycaster();
     this.plane=new T.Plane(new T.Vector3(0,1,0),-FLOOR);
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(board);
     this.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.fallback()});
     board.classList.add('scene-ready');board.dataset.renderer='webgl';board.dataset.moving='false';board.dataset.hopsCompleted='0';
     this.resize();
   }
-  buildBoard(){
-    const slab=(w,h,d,y,colour)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:colour,roughness:.65}));mesh.position.y=y;mesh.receiveShadow=true;mesh.castShadow=true;this.scene.add(mesh)};
-    slab(10.25,.42,10.02,-.13,0x75418e);slab(10.13,.16,9.9,.12,0xd7ac51);
-    // The original authored floral frame remains on the solid, raised 3D board.
-    new T.TextureLoader().load('assets/rabbit/board.png',texture=>{
-      if(this.board.dataset.renderer==='flat'){texture.dispose();return}texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
-      const art=new T.Mesh(new T.PlaneGeometry(10.1,9.865),new T.MeshStandardMaterial({map:texture,roughness:.85}));art.rotation.x=-Math.PI/2;art.position.set(0,.211,.035);art.receiveShadow=true;this.scene.add(art);this.render();
-    });
-    const geometry=new T.BoxGeometry(.995,.11,.995);
-    for(let i=0;i<64;i++){
-      const colour=((i>>3)+i%8)%2?0xb69acc:0xffebcd;
-      const tile=new T.Mesh(geometry,new T.MeshStandardMaterial({color:colour,roughness:.78}));
-      tile.position.copy(point(i));tile.position.y=.32;tile.receiveShadow=true;tile.userData.base=colour;this.squares.push(tile);this.scene.add(tile);
-    }
+  render(){
+    if(this.board.dataset.renderer==='flat')return;
+    this.shade([this.rabbits,this.movers],FLOOR);
+    this.renderer.render(this.scene,this.camera);
   }
-  render(){if(this.board.dataset.renderer==='flat')return;this.renderer.render(this.scene,this.camera)}
   project(v){const p=v.clone().project(this.camera),size=this.board.clientWidth;return {x:(p.x+1)*size/2,y:(1-p.y)*this.board.clientHeight/2}}
   layout(){
     for(const el of this.grid.children){
@@ -55,23 +43,23 @@ class RabbitScene{
     cancelAnimationFrame(this.frame);this.isMoving=false;this.board.dataset.moving='false';this.movers.clear();
     if(this.resolveMove){this.resolveMove(false);this.resolveMove=null}
   }
-  sync(state){
+  sync(state,draw=true){
     this.cancel();this.rabbits.clear();this.at=new Map();
     state.b.forEach((p,i)=>{if(!p)return;const model=this.model(p);model.position.copy(point(i));model.userData.square=i;this.rabbits.add(model);this.at.set(i,model)});
-    this.board.dataset.pieceCount=String(this.at.size);this.layout();this.highlights();this.render();
+    this.board.dataset.pieceCount=String(this.at.size);this.layout();this.highlights(draw);
   }
-  highlights(){
+  highlights(draw=true){
     for(let i=0;i<64;i++){
       const el=this.grid.children[i],tile=this.squares[i];if(!el)continue;
       let colour=tile.userData.base;
-      if(el.classList.contains('last-move'))colour=0xeac777;
-      if(el.classList.contains('destination'))colour=0x87c9ac;
-      if(el.classList.contains('selected')||el.classList.contains('hint'))colour=0xf9d96c;
-      if(el.classList.contains('correct'))colour=0x83c592;
+      if(el.classList.contains('last-move'))colour=0xf2ce75;
+      if(el.classList.contains('destination'))colour=0x72e472;
+      if(el.classList.contains('selected')||el.classList.contains('hint'))colour=0xffc537;
+      if(el.classList.contains('correct'))colour=0x98dc5a;
       if(el.classList.contains('in-check'))colour=0xe99aaf;
       tile.material.color.setHex(colour);
     }
-    this.render();
+    if(draw)this.render();
   }
   pick(clientX,clientY){
     const rect=this.canvas.getBoundingClientRect();this.raycaster.setFromCamera(new T.Vector2((clientX-rect.left)/rect.width*2-1,1-(clientY-rect.top)/rect.height*2),this.camera);
@@ -81,8 +69,9 @@ class RabbitScene{
     const col=Math.floor(p.x+4),row=Math.floor(p.z+4);return col>=0&&col<8&&row>=0&&row<8?row*8+col:null;
   }
   move(state,previous,m){
-    this.sync(state);
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve(true);
+    const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.sync(state,still);
+    if(still)return Promise.resolve(true);
     const paths=[{from:m.i,to:m.j}];if(m.castle)paths.push({from:m.j>m.i?m.i+3:m.i-4,to:m.j>m.i?m.i+1:m.i-1});
     const moving=paths.map(path=>{const model=this.model(previous.b[path.from]);model.position.copy(point(path.from));this.movers.add(model);this.at.get(path.to).visible=false;return {...path,model,start:point(path.from),end:point(path.to)}});
     const capture=m.ep?m.j+(previous.t==='w'?8:-8):m.j;

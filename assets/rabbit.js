@@ -10,6 +10,10 @@ let done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(id=>Number.isI
 const savedIndex=puzzles.findIndex(p=>p.id===(saved.version===2?saved.current:saved.idx));
 let idx=Math.max(0,savedIndex),state,selected=null,step=0,hints=0,busy=false,completed=false,token=0,lastMove=null,playedMoves=[];
 let mode='puzzles',gameMoves=[],gameKeys=[],gameState,gameEnded='',promotion=[],view=null,animating=false,animation=0,flatMotions=[];
+function score(){
+  $('score').textContent=done.size;
+  $('score').parentElement.setAttribute('aria-label',done.size===1?'חידה אחת נפתרה':done.size+' חידות נפתרו');
+}
 const board=document.querySelector('.board'),sceneReady=()=>board.classList.contains('scene-ready');
 function save(){try{localStorage.setItem('rabbitChess',JSON.stringify({version:2,current:puzzles[idx].id,idx:puzzles[idx].id,done:[...done],completed,played:playedMoves}))}catch{}}
 function saveGame(){try{localStorage.setItem('rabbitFullGame',JSON.stringify({version:1,moves:gameMoves,ended:gameEnded}))}catch{}}
@@ -46,13 +50,16 @@ function flatHop(previous,m){
   }
   return Promise.all(promises).then(done=>{board.dataset.moving='false';return done.every(Boolean)});
 }
+function clearCelebration(){document.querySelectorAll('.confetti').forEach(petal=>petal.remove())}
 function load(i,restore=false){
+  clearCelebration();
   token++;idx=Math.max(0,Math.min(puzzles.length-1,Number.isFinite(i)?Math.trunc(i):0));
   const p=puzzles[idx];state=C.parse(p.fen);step=0;hints=0;selected=null;busy=false;completed=false;playedMoves=[];lastMove=null;
   setVisible($('party'),false);$('puzzlesPanel').classList.remove('reviewing');$('hint').disabled=false;
-  $('task').textContent=p.desc;$('feedback').textContent='בחרי כלי ואז משבצת יעד.';
-  $('number').value=idx+1;$('level').value=p.level;$('progress').textContent=`חידה ${idx+1} מתוך ${puzzles.length} · ${names[p.level]}`;
-  $('score').textContent=`🥕 ${done.size} ${done.size===1?'הצלחה':'הצלחות'}`;$('prev').disabled=idx===0;$('next').disabled=idx===puzzles.length-1;
+  $('task').textContent=p.desc;$('feedback').textContent='לחצי על הכלי ואז על המשבצת שאליה תרצי לקפוץ.';
+  $('number').value=idx+1;$('level').value=p.level;$('progress').textContent=`חידה ${idx+1} מתוך ${puzzles.length}`;
+  score();$('prev').disabled=idx===0;$('next').disabled=idx===puzzles.length-1;
+  $('next').firstChild.textContent=$('next').disabled?'חידה אחרונה':'החידה הבאה';
   const review=restore?stored('rabbitChess',{}):{};
   if(restore&&review.completed===true&&(review.current??review.idx)===p.id&&done.has(p.id)){
     const moves=Array.isArray(review.played)?review.played:p.moves;
@@ -65,12 +72,11 @@ function load(i,restore=false){
   draw();save();
 }
 function showSuccess(celebrate=true){
-  completed=true;busy=true;$('puzzlesPanel').classList.add('reviewing');done.add(puzzles[idx].id);$('score').textContent=`🥕 ${done.size} ${done.size===1?'הצלחה':'הצלחות'}`;$('hint').disabled=true;
+  completed=true;busy=true;$('puzzlesPanel').classList.add('reviewing');done.add(puzzles[idx].id);score();$('hint').disabled=true;
   $('feedback').textContent='הצלחת! בואי נראה למה.';$('explanation').textContent=puzzles[idx].explanation;
-  $('continue').disabled=idx===puzzles.length-1;$('continue').textContent=idx===puzzles.length-1?'זו החידה האחרונה 🥕':'החידה הבאה ←';
   setVisible($('party'),true);save();
   if(celebrate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    for(let i=0;i<16;i++){const e=document.createElement('span');e.className='confetti';e.textContent=['🌸','🥕','✨','💜'][i%4];e.style.left=Math.random()*100+'vw';e.style.animationDelay=Math.random()*.4+'s';document.body.append(e);setTimeout(()=>e.remove(),2600)}
+    for(let i=0;i<12;i++){const e=document.createElement('span');e.className='confetti';e.textContent=['🌸','✨','🌼'][i%3];e.setAttribute('aria-hidden','true');e.style.left=Math.random()*93+'vw';e.style.animationDelay=Math.random()*.4+'s';document.body.append(e);setTimeout(()=>e.remove(),2600)}
   }
 }
 function tap(i){
@@ -97,7 +103,7 @@ function tap(i){
 }
 function gameStatus(){
   const result=O.result(gameState,gameKeys);busy=!!gameEnded||result.over||gameState.t==='b'||animating;
-  $('gameStatus').textContent=gameEnded||result.text||(gameState.t==='b'?'המחשב חושב…':animating?'הארנבון קופץ למשבצת…':C.check(gameState)?'המלך שלך בשח. בחרי מהלך שיוציא אותו מסכנה.':'מהלך שלך · את משחקת בכלים הלבנים');
+  $('gameStatus').textContent=gameEnded||result.text||(gameState.t==='b'?'המחשב חושב…':animating?'הארנבון קופץ למשבצת…':C.check(gameState)?'המלך שלך בשח. בחרי מהלך שיוציא אותו מסכנה.':'המהלך שלך! את משחקת בלבן');
   $('undo').disabled=!gameMoves.length;$('gameHint').disabled=busy;
   setVisible($('claimDraw'),!gameEnded&&!result.over&&result.claim&&gameState.t==='w');
   const count=Math.ceil(gameMoves.length/2);$('moveCount').textContent=`${count} ${count===1?'מהלך':'מהלכים'} · רמה קלה`;
@@ -114,7 +120,8 @@ function restoreGame(){
   catch{gameMoves=[];const restored=O.replay([]);gameState=restored.state;gameKeys=restored.keys;gameEnded=''}
 }
 function setMode(next){
-  token++;mode=next;selected=null;lastMove=null;promotion=[];$('score').textContent=`🥕 ${done.size} ${done.size===1?'הצלחה':'הצלחות'}`;setVisible($('promotion'),false);
+  clearCelebration();
+  token++;mode=next;selected=null;lastMove=null;promotion=[];score();setVisible($('promotion'),false);
   for(const name of ['puzzles','game']){$(name+'Tab').setAttribute('aria-pressed',String(name===mode));setVisible($(name+'Panel'),name===mode)}
   try{localStorage.setItem('rabbitMode',mode)}catch{}
   if(mode==='game'){restoreGame();draw();gameStatus();scheduleOpponent()}else load(idx,true);
@@ -122,12 +129,12 @@ function setMode(next){
 $('level').innerHTML=names.slice(1).map((name,i)=>`<option value="${i+1}">${name} · ${puzzles.filter(p=>p.level===i+1).length} ${puzzles.filter(p=>p.level===i+1).length===1?'חידה':'חידות'}</option>`).join('');
 $('level').onchange=()=>load(puzzles.findIndex(p=>p.level===+$('level').value));
 $('number').max=puzzles.length;$('go').onclick=()=>load((+$('number').value||1)-1);
-$('prev').onclick=()=>load(idx-1);$('next').onclick=()=>load(idx+1);$('reset').onclick=()=>load(idx);$('continue').onclick=()=>load(idx+1);
+$('prev').onclick=()=>load(idx-1);$('next').onclick=()=>load(idx+1);$('reset').onclick=()=>load(idx);
 $('hint').onclick=()=>{
   if(busy)return;const p=puzzles[idx],u=p.moves[step];hints++;$('feedback').textContent=step?'הצריח השני יכול לסגור את השורה האחרונה.':p.hint;
   if(hints>=2)$('grid').querySelector(`[data-s="${u.slice(0,2)}"]`).classList.add('hint');if(hints>=3)$('grid').querySelector(`[data-s="${u.slice(2,4)}"]`).classList.add('hint');if(sceneReady())view.highlights();
 };
-$('bunnies').innerHTML=['wp','wn','bp'].map(p=>`<img src="${sprites[p]}" alt="ארנבון חוגג">`).join('');
+$('bunnies').innerHTML='<img src="assets/glade/star.svg" alt="">'.repeat(3);
 $('puzzlesTab').onclick=()=>setMode('puzzles');$('gameTab').onclick=()=>setMode('game');
 $('newGame').onclick=()=>{token++;gameMoves=[];gameEnded='';const restored=O.replay([]);gameState=restored.state;gameKeys=restored.keys;selected=null;lastMove=null;promotion=[];setVisible($('promotion'),false);saveGame();draw();gameStatus()};
 $('undo').onclick=()=>{token++;gameMoves.splice(gameState.t==='b'?gameMoves.length-1:Math.max(0,gameMoves.length-2));const restored=O.replay(gameMoves);gameState=restored.state;gameKeys=restored.keys;gameEnded='';selected=null;lastMove=null;promotion=[];setVisible($('promotion'),false);saveGame();draw();gameStatus()};
