@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const C=window.RabbitRules,O=window.RabbitOpponent,puzzles=window.RabbitPuzzles;
-const $=id=>document.getElementById(id),names=['','תנועת כלים','תפיסות והגנה','מט במהלך אחד','איומים על שני כלים','מט בשני מהלכים'];
+const $=id=>document.getElementById(id),names=['','תנועת כלים','תפיסות והגנה','מט במהלך אחד','איומים על שני כלים','מט בשני מהלכים','שח בשני כלים'];
 const pieceNames={k:'מלך',q:'מלכה',r:'צריח',b:'רץ',n:'פרש',p:'חייל'};
 const sprites=Object.fromEntries(['w','b'].flatMap(side=>Object.keys(pieceNames).map(p=>[side+p,`assets/court/${side+p}.webp`])));
 function stored(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&typeof value==='object'&&!Array.isArray(value)?value:fallback}catch{return fallback}}
@@ -42,7 +42,7 @@ function draw(m=null,previous=null){
     if(p&&C.type(p)==='k'&&C.color(p)===s.t&&C.check(s))el.classList.add('in-check');
     el.onclick=event=>tap(event.detail&&sceneReady()?(view.pick(event.clientX,event.clientY)??i):i);$('grid').append(el);
   }
-  if(mode==='puzzles'&&completed){const last=playedMoves[playedMoves.length-1];if(last)$('grid').querySelector(`[data-s="${last.slice(2,4)}"]`).classList.add('correct')}
+  if(mode==='puzzles'&&completed){const last=playedMoves[playedMoves.length-1];if(puzzles[idx].escape)$('grid').querySelector('[data-s='+puzzles[idx].escape+']').classList.add('escape');if(last)$('grid').querySelector(`[data-s="${last.slice(2,4)}"]`).classList.add('correct')}
   if(!m){if(sceneReady())view.sync(s);return Promise.resolve(true)}
   animating=true;const finished=sceneReady()?view.move(s,previous,m):flatHop(previous,m);
   return finished.then(ok=>{if(ticket===animation)animating=false;return ok});
@@ -109,6 +109,9 @@ function tap(i){
     humanGame(candidates[0]);return;
   }
   const p=puzzles[idx];
+  if(p.level===6&&step===2&&from===C.idx(playedMoves[0].slice(2,4))){
+    $('feedback').textContent='הכלי הזה כבר תפס את הפרש. נסי לתת שח עם כלי אחר.';selected=null;draw();return
+  }
   if(u!==p.moves[step]&&!(step===0&&p.accept?.includes(u))){$('feedback').textContent='עוד ניסיון! חשבי על המשימה או בקשי רמז.';selected=null;draw();return}
   const m=C.from(state,u);if(!m)return;
   const previous=state,current=token;state=C.play(state,m);lastMove=m;playedMoves.push(u);step++;selected=null;busy=true;
@@ -117,7 +120,11 @@ function tap(i){
   $('feedback').textContent='עכשיו תור הארנבונים השחורים…';
   finished.then(ok=>{if(!ok||current!==token)return;setTimeout(()=>{
     if(current!==token)return;const reply=C.from(state,p.moves[step]),before=state;state=C.play(state,reply);lastMove=reply;playedMoves.push(p.moves[step++]);
-    draw(reply,before).then(ok=>{if(ok&&current===token){busy=false;$('feedback').textContent='עכשיו מצאי את מהלך המט!'}});
+    draw(reply,before).then(ok=>{if(ok&&current===token){busy=false;hints=0;
+      if(p.level===6){
+        $('task').textContent='עכשיו תני שח עם כלי אחר.';
+        $('feedback').textContent='המלך השחור זז. איזה כלי יכול לאיים עליו?';
+      }else $('feedback').textContent='עכשיו מצאי את מהלך המט!'}});
   },300)});
 }
 function gameStatus(){
@@ -150,7 +157,7 @@ $('level').onchange=()=>load(puzzles.findIndex(p=>p.level===+$('level').value));
 $('number').max=puzzles.length;$('go').onclick=()=>load((+$('number').value||1)-1);
 $('prev').onclick=()=>load(idx-1);$('next').onclick=()=>load(idx+1);$('reset').onclick=()=>load(idx);
 $('hint').onclick=()=>{
-  if(busy)return;const p=puzzles[idx],u=p.moves[step];hints++;$('feedback').textContent=step?'הצריח השני יכול לסגור את השורה האחרונה.':p.hint;
+  if(busy)return;const p=puzzles[idx],u=p.moves[step];hints++;$('feedback').textContent=step?(p.nextHint||'הצריח השני יכול לסגור את השורה האחרונה.'):p.hint;
   if(hints>=2)$('grid').querySelector(`[data-s="${u.slice(0,2)}"]`).classList.add('hint');if(hints>=3)$('grid').querySelector(`[data-s="${u.slice(2,4)}"]`).classList.add('hint');if(sceneReady())view.highlights();
 };
 $('bunnies').innerHTML='<img src="assets/glade/star.svg" alt="">'.repeat(3);
@@ -166,5 +173,10 @@ for(const [type,name]of Object.entries({q:'מלכה',r:'צריח',b:'רץ',n:'פ
 view=window.Rabbit3D?.create(board,$('grid'));
 board.addEventListener('click',event=>{if(event.target.closest('.sq')||!sceneReady())return;const i=view.pick(event.clientX,event.clientY);if(i!==null)tap(i)});
 let initialMode;try{initialMode=localStorage.getItem('rabbitMode')}catch{}
-if(initialMode==='game')setMode('game');else load(idx,true);
+if(new URLSearchParams(location.search).get('practice')==='check'){
+  idx=puzzles.findIndex(p=>p.level===6&&!done.has(p.id));
+  if(idx<0)idx=puzzles.findIndex(p=>p.level===6);
+  try{history.replaceState(null,'',location.pathname)}catch{}
+  setMode('puzzles');
+}else if(initialMode==='game')setMode('game');else load(idx,true);
 })();

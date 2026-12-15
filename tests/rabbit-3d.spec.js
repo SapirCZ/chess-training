@@ -64,11 +64,11 @@ test('rabbit 3D: every puzzle source and destination has a clear projected touch
   const result=await page.evaluate(()=>{
     const C=window.RabbitRules,scene=window.auditScene,failures=[];if(!scene)return {renderer:'flat',positions:window.RabbitPuzzles.length,failures};
     const render=scene.render;scene.render=()=>scene.scene.updateMatrixWorld(true);
-    // Audit real mesh/camera geometry without rasterizing 216 redundant frames.
+    // Audit real mesh/camera geometry without rasterizing 270 redundant frames.
     // Other cases inspect actual pixels and airborne animation.
     try{for(const puzzle of window.RabbitPuzzles){let state=C.parse(puzzle.fen);for(const uci of puzzle.moves){scene.sync(state);for(const square of [uci.slice(0,2),uci.slice(2,4)]){const box=document.querySelector(`[data-s="${square}"]`).getBoundingClientRect(),picked=scene.pick(box.x+box.width/2,box.y+box.height/2);if(picked!==C.idx(square))failures.push({id:puzzle.id,uci,square,picked})}state=C.play(state,C.from(state,uci))}}}finally{scene.render=render;scene.sync(C.parse(window.RabbitPuzzles[0].fen))}
     return {renderer:'webgl',positions:window.RabbitPuzzles.length,failures};
-  });info.annotations.push({type:'projection-renderer',description:result.renderer});expect(result.positions).toBe(214);expect(result.failures).toEqual([]);
+  });info.annotations.push({type:'projection-renderer',description:result.renderer});expect(result.positions).toBe(232);expect(result.failures).toEqual([]);
 });
 
 test('rabbit 3D: interrupted hops and reduced motion preserve the playable position',async({page},info)=>{

@@ -5,8 +5,8 @@ import vm from 'node:vm';
 const context={window:{}};
 for(const file of ['rabbit-rules.js','rabbit-opponent.js','rabbit-puzzles.js'])vm.runInNewContext(fs.readFileSync(new URL('../assets/'+file,import.meta.url),'utf8'),context);
 const C=context.window.RabbitRules,O=context.window.RabbitOpponent,puzzles=context.window.RabbitPuzzles;
-test('214 unique, ordered elementary lessons; original IDs and data preserved',()=>{
-  assert.equal(puzzles.length,214);assert.equal(new Set(puzzles.map(p=>p.id)).size,214);assert.equal(new Set(puzzles.map(p=>p.fen)).size,214);
+test('232 unique, ordered elementary lessons; original IDs and data preserved',()=>{
+  assert.equal(puzzles.length,232);assert.equal(new Set(puzzles.map(p=>p.id)).size,232);assert.equal(new Set(puzzles.map(p=>p.fen)).size,232);
   const original=JSON.parse(fs.readFileSync(new URL('../assets/rabbit-original.json',import.meta.url)));
   original.forEach((p,id)=>{const actual=puzzles.find(p=>p.id===id);for(const [key,value]of Object.entries(p))assert.equal(JSON.stringify(actual[key]),JSON.stringify(value))});
   for(let i=0;i<puzzles.length;i++){
@@ -42,4 +42,21 @@ test('easy opponent plays legal moves, completes a game and can be replayed',()=
     const m=O.choose(state,random);assert.ok(m);assert.ok(C.from(state,C.uci(m)));moves.push(C.uci(m));state=C.play(state,m);keys.push(O.key(state));
   }
   assert.ok(moves.length>10);assert.equal(O.result(state,keys).over,true);assert.equal(C.fen(O.replay(moves).state),C.fen(state));
+});
+
+test('two different pieces, forced reply, check with a legal escape',()=>{
+  const lessons=puzzles.filter(p=>p.level===6);
+  assert.equal(lessons.length,18);
+  for(const p of lessons){
+    const start=C.parse(p.fen);
+    assert.ok(!C.legal(start).some(m=>C.check(C.play(start,m))));
+    const [a,b,c]=p.moves;
+    const take=C.from(start,a),next=C.play(start,take);
+    assert.equal(start.b[take.j],'n');
+    assert.equal(C.legal(next).length,1);
+    const after=C.play(next,C.from(next,b)),check=C.from(after,c);
+    assert.notEqual(after.b[check.i],start.b[take.i]);
+    const end=C.play(after,check);
+    assert.ok(C.check(end)&&C.legal(end).some(m=>C.sq(m.j)===p.escape));
+  }
 });

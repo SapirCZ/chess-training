@@ -69,6 +69,7 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
 .sq.last-move{background:#fdc15596}
 .sq.destination{background:#96eb7c;box-shadow:inset 0 0 0 2px #207346}
 .sq.selected,.sq.hint{background:#ffdf65;box-shadow:inset 0 0 0 3px #ae611a}
+.sq.escape{background:#69c8ff}
 .sq.correct{background:#9ee399}
 .sq.in-check{outline:3px solid #a62f54;outline-offset:-3px}
 .rabbit-game main .board.scene-ready{background:none}

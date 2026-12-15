@@ -73,6 +73,7 @@ class RabbitScene{
       if(el.classList.contains('destination'))colour=0x72e472;
       if(el.classList.contains('selected')||el.classList.contains('hint'))colour=0xffc537;
       if(el.classList.contains('correct'))colour=0x98dc5a;
+      if(el.classList.contains('escape'))colour=0x69c8ff;
       if(el.classList.contains('in-check'))colour=0xe99aaf;
       tile.material.color.setHex(colour);
     }
