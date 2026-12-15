@@ -12,7 +12,17 @@ async function move(page,uci,game,info){
 }
 async function jump(page,game,n,info){await page.locator(game==='rabbit'?'#number':'#jump').fill(String(n));await press(page.locator(game==='rabbit'?'#go':'#jumpForm button'),info)}
 async function layout(page){
-  const box=await page.locator('.board').boundingBox();expect(box.width).toBeGreaterThan(150);expect(Math.abs(box.width-box.height)).toBeLessThan(2);
+  const board=page.locator('.board'),box=await board.boundingBox();
+  const three=await board.getAttribute('data-renderer')==='webgl';
+  const ratio=three?(await board.evaluate(e=>e.classList.contains('high'))?1.05:1.22):1;
+  expect(box.width).toBeGreaterThan(150);expect(Math.abs(box.width-box.height*ratio)).toBeLessThan(2);
+  if(three)await expect.poll(()=>board.evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    return [...el.querySelectorAll('.sq')].filter(tile=>{
+      const t=tile.getBoundingClientRect();
+      return t.width>=15&&t.height>=10&&t.left>=rect.left&&t.top>=rect.top&&t.right<=rect.right&&t.bottom<=rect.bottom;
+    }).length;
+  })).toBe(64);
   expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width+1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(await page.locator('html').getAttribute('dir')).toBe('rtl');

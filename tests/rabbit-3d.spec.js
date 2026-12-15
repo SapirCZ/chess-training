@@ -121,7 +121,9 @@ test('rabbit 3D: camera, turntable and both teams preserve the selected rook',as
   await press(page.locator('#toyNext'),info);await expect(page.locator('#toyTitle')).toHaveText('פרש שחור');
   await press(page.locator('#galleryClose'),info);
   await press(page.locator('#angle'),info);
-  await expect(board).toHaveClass(/high/);await expect(sq(page,'d2')).toHaveClass(/selected/);
+  await expect(board).toHaveClass(/high/);
+  await expect.poll(()=>board.evaluate(el=>Math.abs(el.clientWidth-el.clientHeight*1.05))).toBeLessThan(2);
+  await expect(sq(page,'d2')).toHaveClass(/selected/);
   await press(sq(page,'d5'),info);await expect(page.locator('#party')).toBeVisible();
   await press(page.locator('#angle'),info);await expect(board).not.toHaveClass(/high/);
   await expect(sq(page,'d5').locator('img')).toHaveAttribute('alt','wr');
