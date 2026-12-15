@@ -5,7 +5,7 @@ import {rabbitModel} from './rabbit-models.js';
 const FLOOR=.38,point=i=>new T.Vector3(i%8-3.5,FLOOR,(i>>3)-3.5);
 class RabbitScene{
   constructor(board,grid){
-    this.board=board;this.grid=grid;this.models=new Map();this.isMoving=false;this.frame=0;this.resolveMove=null;
+    this.board=board;this.grid=grid;this.models=new Map();this.loader=new T.TextureLoader();this.isMoving=false;this.frame=0;this.resolveMove=null;
     this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(11.6,1,.1,90);this.camera.position.set(0,42.6,23);this.camera.lookAt(0,.20,.05);this.camera.updateMatrixWorld();
     this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
@@ -38,7 +38,24 @@ class RabbitScene{
     }
   }
   resize(){const {width,height}=this.board.getBoundingClientRect();if(!width||!height)return;this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();this.layout();this.render()}
-  model(p){const code=(p===p.toUpperCase()?'w':'b')+p.toLowerCase();if(!this.models.has(code))this.models.set(code,rabbitModel(code[0],code[1]));return this.models.get(code).clone(true)}
+  model(p){
+    const code=(p===p.toUpperCase()?'w':'b')+p.toLowerCase();
+    if(!this.models.has(code)){
+      const texture=this.loader.load('assets/court/'+code+'.webp',()=>{
+        if(this.board.dataset.renderer!=='webgl')return;
+        if(this.textureFrame)return;
+        this.textureFrame=requestAnimationFrame(()=>{
+          this.textureFrame=null;
+          this.render();
+          this.board.dataset.toysReady=String([...this.models.values()].filter(m=>m.children[0].material.map.image).length);
+        });
+      },undefined,()=>{if(this.board.dataset.renderer==='webgl')this.fallback()});
+      texture.colorSpace=T.SRGBColorSpace;
+      texture.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
+      this.models.set(code,rabbitModel(code[0],code[1],texture));
+    }
+    return this.models.get(code).clone(true);
+  }
   cancel(){
     cancelAnimationFrame(this.frame);this.isMoving=false;this.board.dataset.moving='false';this.movers.clear();
     if(this.resolveMove){this.resolveMove(false);this.resolveMove=null}

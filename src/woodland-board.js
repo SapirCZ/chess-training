@@ -91,7 +91,7 @@ export function makeShadows(scene){
   ctx.fillStyle=brush;ctx.fillRect(0,0,96,96);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
-  const shadow=new T.PlaneGeometry(1.04,.72);shadow.rotateX(-Math.PI/2);
+  const shadow=new T.PlaneGeometry(.93,.47);shadow.rotateX(-Math.PI/2);
   const pool=[];
   return (groups,y)=>{
     let count=0;
@@ -99,8 +99,8 @@ export function makeShadows(scene){
       if(!toy.visible)continue;
       if(!pool[count]){pool[count]=new T.Mesh(shadow,material);scene.add(pool[count])}
       const plane=pool[count++],pos=toy.position;
-      plane.visible=true;plane.position.set(pos.x+.042,y+.006,pos.z+.2);
-      plane.scale.setScalar((toy.userData.piece[1]==='p'?.85:1)/(1+.62*(pos.y-y)));
+      plane.visible=true;plane.position.set(pos.x+.018,y+.006,pos.z+.287);
+      plane.scale.setScalar((toy.userData.piece[1]==='p'?.72:1)/(1+.62*(pos.y-y)));
     }
     for(let i=count;i<pool.length;i++)pool[i].visible=false;
   };

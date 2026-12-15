@@ -27,17 +27,30 @@ test('rabbit 3D: visible volume, no medallions, projected touch and airborne mov
   expect(art).toBe(true);
   const available=await page.evaluate(()=>{const c=document.createElement('canvas'),gl=c.getContext('webgl2');if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();return !!gl});
   if(available){
+    await expect(board).toHaveAttribute('data-toys-ready','4');
     expect(renderer).toBe('webgl');await expect(board.locator('canvas')).toBeVisible();await expect(board).toHaveAttribute('data-piece-count','4');
     const pixels=await board.locator('canvas').evaluate(canvas=>{const image=document.createElement('canvas');image.width=96;image.height=96;const context=image.getContext('2d');context.drawImage(canvas,0,0,96,96);const data=context.getImageData(0,0,96,96).data,colours=new Set();for(let i=0;i<data.length;i+=16)if(data[i+3]>128)colours.add([data[i]>>4,data[i+1]>>4,data[i+2]>>4].join(','));return colours.size});
     expect(pixels).toBeGreaterThan(30);
   }else expect(renderer).toBe('flat');
   expect(await sq(page,'d2').evaluate(e=>getComputedStyle(e,'::before').content)).toBe('none');
   await page.evaluate(()=>{window.delayFirstHopFrame=true});
-  await press(sq(page,'d2'),info);await expect(sq(page,'d2')).toHaveClass(/selected/);await press(sq(page,'d5'),info);
+  await press(sq(page,'d2'),info);await expect(sq(page,'d2')).toHaveClass(/selected/);await expect(page.locator('#feedback')).toContainText('בחרת בצריח');
+  await expect(page.locator('.guide')).toHaveAttribute('src','assets/court/wr.webp');
+  await expect(page.locator('.guide.portrait')).toBeVisible();
+  await press(sq(page,'d5'),info);
   await expect(page.locator('#party')).toBeVisible();await expect(sq(page,'d5').locator('img')).toHaveAttribute('alt','wr');
+  await expect(page.locator('.guide')).toHaveAttribute('src','assets/glade/guide.webp');
   if(available){const hops=await page.evaluate(()=>window.hops);expect(hops[0].from).toBe(51);expect(hops[0].to).toBe(27);expect(hops[0].maxHeight).toBeGreaterThan(.2);await expect(board).toHaveAttribute('data-hops-completed','1')}
   await page.reload();await expect(page.locator('#party')).toBeVisible();await expect(sq(page,'d5').locator('img')).toHaveAttribute('alt','wr');
-  await press(page.locator('#gameTab'),info);if(available)await expect(board).toHaveAttribute('data-piece-count','32');
+  await press(page.locator('#gameTab'),info);if(available){
+    await expect(board).toHaveAttribute('data-piece-count','32');
+    await expect(board).toHaveAttribute('data-toys-ready','12');
+  }
+  const decoded=await page.locator('.sq img').evaluateAll(async images=>{
+    await Promise.all(images.map(img=>img.decode()));
+    return [...new Set(images.map(img=>img.src.split('/').slice(-2).join('/')))].sort();
+  });
+  expect(decoded).toEqual(['b','w'].flatMap(side=>[...'bknpqr'].map(role=>'court/'+side+role+'.webp')));
   await press(sq(page,'e2'),info);await press(sq(page,'e4'),info);await expect(page.locator('#gameStatus')).toContainText('מהלך שלך');
   await expect(board).toHaveAttribute('data-moving','false');
   if(available){expect((await page.evaluate(()=>window.hops)).length).toBe(2);await expect(board).toHaveAttribute('data-hops-completed','2')}

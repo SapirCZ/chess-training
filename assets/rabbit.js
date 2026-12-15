@@ -3,7 +3,7 @@
 const C=window.RabbitRules,O=window.RabbitOpponent,puzzles=window.RabbitPuzzles;
 const $=id=>document.getElementById(id),names=['','תנועת כלים','תפיסות והגנה','מט במהלך אחד','איומים על שני כלים','מט בשני מהלכים'];
 const pieceNames={k:'מלך',q:'מלכה',r:'צריח',b:'רץ',n:'פרש',p:'חייל'};
-const sprites=Object.fromEntries(['w','b'].flatMap(side=>Object.keys(pieceNames).map(p=>[side+p,`assets/rabbit/${side+p}.png`])));
+const sprites=Object.fromEntries(['w','b'].flatMap(side=>Object.keys(pieceNames).map(p=>[side+p,`assets/court/${side+p}.webp`])));
 function stored(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&typeof value==='object'&&!Array.isArray(value)?value:fallback}catch{return fallback}}
 const saved=stored('rabbitChess',{});
 let done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(id=>Number.isInteger(id)&&puzzles.some(p=>p.id===id)));
@@ -18,15 +18,25 @@ const board=document.querySelector('.board'),sceneReady=()=>board.classList.cont
 function save(){try{localStorage.setItem('rabbitChess',JSON.stringify({version:2,current:puzzles[idx].id,idx:puzzles[idx].id,done:[...done],completed,played:playedMoves}))}catch{}}
 function saveGame(){try{localStorage.setItem('rabbitFullGame',JSON.stringify({version:1,moves:gameMoves,ended:gameEnded}))}catch{}}
 function setVisible(el,visible){el.hidden=!visible}
+const guide=document.querySelector('.guide'),defaultGuide=guide.getAttribute('src');
+function showPortrait(state){
+  const code=selected===null?null:'w'+C.type(state.b[selected]);
+  const source=code?sprites[code]:defaultGuide;
+  if(guide.getAttribute('src')!==source)guide.src=source;
+  guide.classList.toggle('portrait',!!code);
+}
+guide.onerror=()=>{if(guide.getAttribute('src')!==defaultGuide)guide.src=defaultGuide};
 function draw(m=null,previous=null){
   const ticket=++animation;animating=false;for(const a of flatMotions)a.cancel();flatMotions=[];
   const s=mode==='game'?gameState:state,legal=mode==='game'&&selected!==null?C.legal(s).filter(m=>m.i===selected):[];
+  showPortrait(s);
   $('grid').textContent='';
   for(let i=0;i<64;i++){
     const square=C.sq(i),el=document.createElement('button'),p=s.b[i];
     el.type='button';el.className='sq'+(selected===i?' selected':'');el.dataset.s=square;
     el.setAttribute('aria-label',square+(p?` · ${pieceNames[C.type(p)]} ${C.type(p)==='q'?(C.color(p)==='w'?'לבנה':'שחורה'):(C.color(p)==='w'?'לבן':'שחור')}`:''));
-    if(p){el.classList.add('occupied',C.color(p)==='w'?'white-piece':'black-piece');const image=document.createElement('img');image.src=sprites[C.color(p)+C.type(p)];image.alt=C.color(p)+C.type(p);image.draggable=false;el.append(image)}
+    if(p){el.classList.add('occupied',C.color(p)==='w'?'white-piece':'black-piece');const image=document.createElement('img');const code=C.color(p)+C.type(p);
+      image.alt=code;image.onerror=()=>{image.onerror=null;image.src='assets/rabbit/'+code+'.png'};image.src=sprites[code];image.draggable=false;el.append(image)}
     if(legal.some(m=>m.j===i))el.classList.add('destination');
     if(lastMove&&(lastMove.i===i||lastMove.j===i))el.classList.add('last-move');
     if(p&&C.type(p)==='k'&&C.color(p)===s.t&&C.check(s))el.classList.add('in-check');
@@ -81,7 +91,16 @@ function showSuccess(celebrate=true){
 }
 function tap(i){
   if(busy||animating||promotion.length)return;const s=mode==='game'?gameState:state;
-  if(C.color(s.b[i])==='w'){selected=i;draw();return}
+  if(C.color(s.b[i])==='w'){
+    selected=i;
+    const name=pieceNames[C.type(s.b[i])];
+    if(mode==='game'){
+      const active=C.legal(s).some(m=>m.i===i);
+      $('gameStatus').textContent='בחרת ב'+name+'. '+(active?'בחרי משבצת ירוקה.':'אין דרך להזיז את ה'+name+' כרגע.');
+    }
+    else if(!hints)$('feedback').textContent='בחרת ב'+name+'. '+(name==='מלכה'?'לאן היא תקפוץ?':'לאן הוא יקפוץ?');
+    draw();return;
+  }
   if(selected===null)return;const from=selected,u=C.sq(from)+C.sq(i);
   if(mode==='game'){
     const candidates=C.legal(s).filter(m=>m.i===from&&m.j===i);

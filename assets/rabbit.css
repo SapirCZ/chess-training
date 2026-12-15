@@ -27,6 +27,7 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
 .rabbit-modes button[aria-pressed=true],button.primary{color:#fffdf1;background:linear-gradient(#438667,#216048);box-shadow:inset 0 1px 1px #b5d19d;border-color:#215943}
 .rabbit-game main{display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,29vw,380px);gap:clamp(14px,2vw,42px);max-width:min(1200px,92vw,calc(84vh + 420px));align-items:center;justify-content:center;margin:-4vh auto 0;padding:0 0 0}
 .book{min-width:0;padding-top:88px;position:relative}
+.guide.portrait{object-fit:contain;padding:3px 0 5px;filter:drop-shadow(0 2px 2px #69370755)}
 .guide{display:block;position:absolute;height:115px;width:118px;object-fit:contain;left:50%;top:-4px;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #6f3f1c33);pointer-events:none;z-index:1}
 .rabbit-game .panel{background:linear-gradient(135deg,#fffcf0,#fff5db);border:3px solid #cd8c4b;border-radius:32px;box-shadow:inset 0 0 0 4px #fffdf2,inset 0 0 0 6px #f6d69b,0 6px 0 #97562b,0 15px 30px #5330144d;display:flex;flex-direction:column;gap:16px;text-align:center;padding:32px 25px 23px;overflow-wrap:anywhere}
 #task,#gameStatus,#party h2{font-size:clamp(21px,1.78vw,26px);font-weight:700;line-height:1.27;text-wrap:balance}
@@ -64,6 +65,7 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
 .squares{position:absolute;inset:9.1% 10.4% 9.8% 10.4%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 .sq{position:relative;border:0;background:transparent;box-shadow:none;padding:0;min-height:0;border-radius:0}
 .sq img{width:96%;height:96%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 1px #301e29) drop-shadow(0 2px 1px #392648)}
+.sq img[alt="wp"],.sq img[alt="bp"]{height:80%;width:80%}
 .sq.last-move{background:#fdc15596}
 .sq.destination{background:#96eb7c;box-shadow:inset 0 0 0 2px #207346}
 .sq.selected,.sq.hint{background:#ffdf65;box-shadow:inset 0 0 0 3px #ae611a}
@@ -122,6 +124,8 @@ h1{text-align:center;font-weight:850;font-size:clamp(30px,3.55vw,52px);line-heig
   .rabbit-game main .board{position:sticky;top:0;width:min(100%,96vh);margin-top:-4vh}
   .book{padding:59px 4px 16px}
   .guide{display:none}
+  .guide.portrait{display:block;left:auto;right:10px;top:53px;transform:none;width:min(6.4vw,55px);height:min(7.5vw,60px)}
+  .guide.portrait~.panel :is(#progress,#moveCount)::before,.guide.portrait~.panel :is(#progress,#moveCount)::after{display:none}
   .rabbit-game .panel{padding:14px;gap:9px;border-radius:21px}
   #task,#gameStatus,#party h2{font-size:18px}
   #feedback,.panel p,.nav button{font-size:15px;min-height:0}
